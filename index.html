@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prototype · Seller Connections in ZIM</title>
+<style>
+  :root {
+    --blue: #0041d9; --blue-link: #006aff; --blue-light: #e9f0ff;
+    --ink: #111116; --ink-2: #4b4b52; --ink-3: #85858c;
+    --line: #d9d9de; --line-2: #ececf0; --bg: #f4f4f6;
+    --green: #0a7d43; --green-light: #e4f4ea; --red: #ff3b30;
+    --fub: #2e3d4b; --fub-2: #3b4f61; --fub-blue: #2f8ae0; --fub-green: #2fb36b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #25272d; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  input, textarea { font: inherit; }
+
+  /* ---------- Layout ---------- */
+  .shell { display: grid; grid-template-columns: minmax(0,1fr) 360px; min-height: 100vh; }
+  .stage { min-width: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; gap: 36px; padding: 16px; }
+  .device { display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .3s; }
+  .device-lbl { color: #cfd0d8; font-size: 14px; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; gap: 8px; align-items: center; }
+  .device-lbl small { color: #8d8e99; font-weight: 400; }
+  .device-lbl .yt { background: #3b74ff; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 700; visibility: hidden; }
+  .device.focus .device-lbl .yt { visibility: visible; animation: pulse 1.6s infinite; }
+  .device.focus .phone { box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 2px #3a3a3f, 0 0 0 4px rgba(59,116,255,.55); }
+  .rail { background: #1c1d22; color: #e6e6ec; padding: 20px 18px; overflow: auto; height: 100vh; position: sticky; top: 0; border-left: 1px solid #33353c; }
+
+  /* ---------- Phone ---------- */
+  .phone { width: 390px; height: 844px; border-radius: 54px; background: #000; padding: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 2px #3a3a3f; position: relative; transition: box-shadow .3s; }
+  .screen { width: 100%; height: 100%; border-radius: 43px; background: #fff; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .statusbar { height: 50px; flex: 0 0 50px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font-weight: 600; font-size: 15px; position: relative; z-index: 3; }
+  .statusbar.dark { color: #fff; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; border-radius: 20px; background: #000; z-index: 4; }
+  .sb-icons { display: flex; gap: 6px; align-items: center; }
+  .sb-icons svg { height: 12px; }
+  .homebar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: #111; z-index: 60; }
+  .homebar.light { background: #fff; }
+  .body { flex: 1; overflow: auto; position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .body::-webkit-scrollbar { display: none; }
+
+  /* ---------- Common ---------- */
+  .btn { border: 0; border-radius: 8px; padding: 13px 18px; font-weight: 600; font-size: 16px; width: 100%; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:disabled { background: #e6e6ea; color: #9a9aa2; cursor: not-allowed; }
+  .btn-outline { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
+  .link { color: var(--blue-link); text-decoration: none; font-weight: 600; background: none; border: 0; padding: 0; }
+  .pulse { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(0,106,255,.55);} 50% { box-shadow: 0 0 0 8px rgba(0,106,255,0);} }
+  .fade-in { animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none; } }
+
+  /* ---------- Desktop browser frame (Sebastian) ---------- */
+  .browser { width: 1440px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px #3a3a3f; transition: box-shadow .3s; }
+  .device.focus .browser { box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 4px rgba(59,116,255,.6); }
+  .bchrome { height: 40px; background: #e9e9ed; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid #d4d4da; }
+  .bchrome .dots { display: flex; gap: 7px; } .bchrome .dots i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .bchrome .dots i:nth-child(2){background:#febc2e} .bchrome .dots i:nth-child(3){background:#28c840}
+  .bchrome .nav { color: #8a8a93; font-size: 16px; letter-spacing: 8px; }
+  .bchrome .url { flex: 1; max-width: 760px; margin: 0 auto; height: 26px; border-radius: 7px; background: #fff; font-size: 13px; color: #444; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+  .bchrome .url b { font-weight: 400; color: #111; }
+  .bview { width: 1440px; height: 700px; position: relative; overflow: hidden; background: #fff; font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .shot { position: absolute; inset: 0; background-size: 1440px 700px; background-repeat: no-repeat; }
+  .hot { position: absolute; border-radius: 10px; cursor: pointer; background: rgba(0,106,255,.06); outline: 3px solid rgba(0,106,255,.75); outline-offset: 2px; animation: pulse 1.6s infinite; border: 0; padding: 0; }
+  .hot.soft { outline-color: rgba(0,106,255,.35); animation: none; background: transparent; }
+  .sellscroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; }
+  .sellscroll .wrap { position: relative; width: 1425px; }
+  .sellscroll img { display: block; width: 1425px; }
+  .scroll-hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); background: #111116; color: #fff; border: 0; border-radius: 22px; padding: 10px 18px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.3); transition: opacity .3s; z-index: 5; }
+  .scroll-hint.gone { opacity: 0; pointer-events: none; }
+
+  /* MISO questionnaire (matches zillow.com/sell/options/*) */
+  .mq { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .mq-top { height: 88px; flex: 0 0 88px; border-bottom: 1px solid #d1d1d5; display: flex; justify-content: flex-end; align-items: center; padding: 0 33px; }
+  .mq-top a { color: #0041d9; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
+  .mq-prog { margin: 48px 32px 0; height: 15px; border-radius: 8px; background: #d1d1d5; flex: 0 0 15px; overflow: hidden; }
+  .mq-prog i { display: block; height: 100%; background: #0d47a1; border-radius: 8px; transition: width .4s; }
+  .mq-step { margin: 10px 32px 0; font-size: 13px; color: #54545a; font-weight: 600; }
+  .mq-body { flex: 1; min-height: 0; overflow-y: auto; padding: 34px 195px 24px; }
+  .mq-body::-webkit-scrollbar { width: 8px; } .mq-body::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+  .mq-h { font-family: "Times New Roman", Georgia, serif; font-weight: 700; font-size: 36px; letter-spacing: -.3px; margin: 0 0 14px; color: #2a2a33; }
+  .mq-h.sm { font-size: 30px; }
+  .mq-p { font-size: 16px; color: #2a2a33; margin: 0 0 22px; line-height: 1.5; max-width: 690px; }
+  .mq-bot { height: 109px; flex: 0 0 109px; border-top: 1px solid #d1d1d5; display: flex; justify-content: space-between; align-items: center; padding: 0 32px; }
+  .mq-next { background: #006aff; color: #fff; border: 0; border-radius: 4px; width: 134px; height: 44px; font-weight: 700; font-size: 16px; }
+  .mq-next:disabled { background: #a7c8ff; cursor: not-allowed; }
+  .mq-back { background: #fff; color: #006aff; border: 1px solid #006aff; border-radius: 4px; width: 134px; height: 44px; font-weight: 700; font-size: 16px; }
+  .mq-addr { background: #e1f0ff; border-radius: 8px; padding: 22px 22px 28px; max-width: 668px; position: relative; }
+  .mq-addr b { display: block; font-size: 16px; margin-bottom: 18px; color: #2a2a33; }
+  .mq-in { width: 100%; height: 54px; border: 1px solid #a7a6ab; border-radius: 4px; padding: 0 16px; font-size: 16px; color: #2a2a33; outline: none; background: #fff; font-family: inherit; }
+  .mq-in:focus { border-color: #006aff; box-shadow: 0 0 0 1px #006aff; }
+  .mq-sugg { position: absolute; left: 22px; right: 22px; top: 122px; background: #fff; border: 1px solid #d1d1d5; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.15); z-index: 3; }
+  .mq-sugg div { padding: 13px 16px; font-size: 15px; cursor: pointer; display: flex; gap: 10px; }
+  .mq-sugg div:hover, .mq-sugg div.pulse { background: #f2f7ff; }
+  .mq-illo { position: absolute; left: 940px; top: 300px; width: 250px; height: 160px; background: url(assets/03-address.png) -940px -300px / 1440px 700px no-repeat; }
+  .mq-lbl { font-size: 15px; font-weight: 700; margin: 0 0 8px; display: block; color: #2a2a33; }
+  .mq-field { max-width: 460px; margin-bottom: 18px; }
+  .mq-help { font-size: 13px; color: #54545a; margin-top: 6px; }
+  .mq-opts { display: grid; gap: 10px; max-width: 560px; }
+  .mq-radio { display: flex; gap: 14px; align-items: center; border: 1px solid #a7a6ab; border-radius: 4px; padding: 13px 16px; font-size: 16px; cursor: pointer; background: #fff; }
+  .mq-radio .rc { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #767680; flex: 0 0 auto; display: grid; place-items: center; }
+  .mq-radio .rc.sq { border-radius: 3px; }
+  .mq-radio.on { border: 2px solid #006aff; padding: 12px 15px; background: #f2f7ff; }
+  .mq-radio.on .rc { border-color: #006aff; }
+  .mq-radio.on .rc::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #006aff; }
+  .mq-radio.on .rc.sq { background: #006aff; } .mq-radio.on .rc.sq::after { content: "✓"; width: auto; height: auto; background: none; color: #fff; font-size: 13px; font-weight: 700; }
+  .mq-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-left: -110px; margin-right: -110px; }
+  .mq-card { border: 1px solid #a7a6ab; border-radius: 8px; overflow: hidden; cursor: pointer; background: #fff; text-align: left; padding: 0; }
+  .mq-card .im { height: 150px; background: #e7ecf3 center / cover no-repeat; }
+  .mq-card .tx { padding: 10px 12px 12px; } .mq-card b { display: block; font-size: 15px; margin-bottom: 3px; } .mq-card span { font-size: 13px; color: #54545a; }
+  .mq-card.on { border: 2px solid #006aff; box-shadow: 0 0 0 2px #cfe2ff; }
+  .mq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; max-width: 760px; }
+  .mq-sel { width: 100%; height: 48px; border: 1px solid #a7a6ab; border-radius: 4px; padding: 0 12px; font-size: 16px; background: #fff; font-family: inherit; }
+  .ud { display: flex; align-items: center; border: 1px solid #a7a6ab; border-radius: 4px; height: 48px; width: 220px; justify-content: space-between; padding: 0 6px; }
+  .ud button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #a7a6ab; background: #fff; font-size: 20px; color: #006aff; line-height: 1; }
+  .ud b { font-size: 16px; }
+  .mq-fine { font-size: 12px; color: #54545a; line-height: 1.5; max-width: 900px; margin-top: 26px; }
+  .mq-fine a { color: #006aff; }
+
+  /* Zillow sign-in (email code) */
+  .auth { position: absolute; inset: 0; background: #f4f4f6; display: grid; place-items: center; }
+  .auth-card { width: 440px; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.1); padding: 34px 36px 30px; }
+  .auth-card .lg { display: flex; justify-content: center; margin-bottom: 18px; }
+  .auth-card h2 { margin: 0 0 8px; font-size: 24px; text-align: center; }
+  .auth-card p { margin: 0 0 20px; font-size: 15px; color: #54545a; text-align: center; line-height: 1.45; }
+  .auth-card .btn { border-radius: 6px; }
+
+  /* Zillow web Inbox (ZIM on desktop) */
+  .wnav { position: absolute; left: 0; right: 0; top: 0; height: 79px; background: url(assets/00-home.png) 0 0 / 1440px 700px no-repeat; z-index: 4; }
+  .wnav .me { position: absolute; left: 1290px; top: 20px; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(140deg,#d9a58a,#b0705a); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 15px; box-shadow: 0 0 0 30px #fff; }
+  .wrail { position: absolute; left: 0; top: 79px; bottom: 0; width: 78px; background: url(assets/00-home.png) 0 -79px / 1440px 700px no-repeat; z-index: 3; border-right: 1px solid #e0e0e5; }
+  .wrail .on { position: absolute; left: 0; top: 296px; width: 77px; height: 70px; background: rgba(0,106,255,.09); border-left: 3px solid #006aff; }
+  .wrail .badge { position: absolute; left: 46px; top: 300px; width: 10px; height: 10px; border-radius: 50%; background: #d6203b; border: 2px solid #fff; }
+  .wi { position: absolute; left: 78px; right: 0; top: 79px; bottom: 0; display: flex; }
+  .wi-list { width: 380px; flex: 0 0 380px; border-right: 1px solid #e0e0e5; display: flex; flex-direction: column; }
+  .wi-list h1 { font-size: 28px; margin: 18px 22px 10px; letter-spacing: -.4px; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .wi-list .tabs { display: flex; gap: 22px; padding: 0 22px; border-bottom: 1px solid var(--line-2); font-size: 14.5px; }
+  .wi-list .tabs span { padding: 8px 0; color: var(--ink-2); } .wi-list .tabs span.on { color: var(--blue); border-bottom: 2px solid var(--blue); font-weight: 600; }
+  .wi-row { display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line-2); cursor: pointer; align-items: flex-start; }
+  .wi-row.sel { background: #f2f7ff; box-shadow: inset 3px 0 0 #006aff; }
+  .wi-row .meta { flex: 1; min-width: 0; }
+  .wi-row .t { display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; }
+  .wi-row .t small { font-weight: 400; color: var(--ink-3); font-size: 12.5px; }
+  .wi-row .r { font-size: 12.5px; color: var(--ink-3); margin: 1px 0 3px; }
+  .wi-row .pv { font-size: 13.5px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+  .wi-row.unread .pv { color: var(--ink); font-weight: 600; }
+  .wi-row .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue-link); margin-top: 6px; }
+  .wi-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .wi-pane .thd { padding: 12px 24px; }
+  .wi-pane .msgs { padding: 18px 24px 12px; }
+  .wi-pane .msgs > * { max-width: 680px; }
+  .wi-pane .m.me { max-width: 680px; }
+  .wi-pane .composer { padding: 12px 24px 16px; }
+  .wi-pane .ro { max-width: 440px; }
+  .wi-empty { flex: 1; display: grid; place-items: center; color: var(--ink-3); }
+  .wtoast { position: absolute; top: 92px; right: 22px; width: 360px; background: #fff; border-radius: 12px; box-shadow: 0 10px 36px rgba(0,0,0,.22); padding: 12px 14px; display: flex; gap: 10px; z-index: 30; cursor: pointer; animation: fade .35s; border-left: 4px solid #006aff; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .wtoast .tt { font-weight: 700; font-size: 14px; } .wtoast .bb { font-size: 13.5px; color: var(--ink-2); line-height: 1.35; margin-top: 2px; }
+  .wsnack { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); background: #1f1f24; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; z-index: 50; animation: fade .3s; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .wmodal-bg { position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 20; display: grid; place-items: center; animation: fadebg .25s; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .wmodal { width: 500px; max-height: 640px; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: fade .3s; position: relative; }
+  .wmodal .x { position: absolute; z-index: 2; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #f0f0f3; font-size: 15px; }
+  .wmodal .bd { padding: 26px 30px 6px; }
+  .wmodal h2 { font-size: 24px; margin: 18px 0 10px; letter-spacing: -.3px; }
+  .wmodal p.lead { font-size: 15px; color: var(--ink-2); line-height: 1.45; margin: 0 0 14px; }
+  .wmodal .ft { display: flex; justify-content: space-between; align-items: center; padding: 12px 30px 24px; gap: 12px; }
+  .wmodal .ft .btn { width: auto; padding: 11px 22px; }
+  .wcall { width: 380px; border-radius: 18px; background: radial-gradient(circle at 30% 20%,#4b3a44,#1e1a22 60%,#121014); color: #fff; text-align: center; padding: 34px 24px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.45); animation: fade .3s; }
+  .wcall h2 { margin: 12px 0 4px; font-weight: 600; font-size: 24px; }
+  .wcall .from { font-size: 14px; opacity: .85; display: flex; gap: 6px; align-items: center; justify-content: center; }
+  .wcall .acts { display: flex; justify-content: center; gap: 60px; margin-top: 28px; font-size: 13px; }
+  .wcall .acts button { width: 62px; height: 62px; border-radius: 50%; border: 0; color: #fff; font-size: 24px; display: grid; place-items: center; margin: 0 auto 6px; }
+  .mailbox { width: 92px; height: 80px; border-radius: 40px 40px 10px 10px; background: radial-gradient(circle at 40% 40%,#f2d6ff,#c99cf0); position: relative; }
+  .mailbox::after { content: "✉"; position: absolute; left: 22px; top: 22px; font-size: 32px; color: #3b1a66; }
+  .agent-card { border: 1px solid var(--line); border-radius: 12px; padding: 22px; text-align: center; }
+  .agent-card .nm { font-weight: 700; font-size: 18px; margin-top: 10px; }
+  .agent-card .co { font-size: 13.5px; color: var(--ink-2); margin: 4px 0 6px; }
+  .agent-card .rt { font-size: 13.5px; }
+  .benefit { display: flex; gap: 12px; align-items: center; font-size: 15px; margin-bottom: 12px; }
+  .benefit span { width: 22px; text-align: center; }
+  .phonebox { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 4px; }
+  .phonebox h4 { margin: 0 0 6px; font-size: 16px; }
+  .phonebox p { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 4px; font-size: 14.5px; font-weight: 600; }
+  .toggle { width: 50px; height: 30px; border-radius: 15px; background: #3a3a40; position: relative; border: 0; transition: background .2s; }
+  .toggle::after { content: "✕"; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 11px; color: #3a3a40; transition: left .2s; }
+  .toggle.on { background: var(--blue); } .toggle.on::after { content: "✓"; left: 23px; color: var(--blue); }
+  .tiny { font-size: 11.5px; color: var(--ink-2); line-height: 1.45; margin-top: 10px; } .tiny a { color: var(--blue-link); }
+  .finput { width: 100%; border: 1px solid #a9a9b0; border-radius: 8px; padding: 11px 12px; font-size: 15px; outline: none; }
+  .zhl a { color: var(--blue-link); font-weight: 600; text-decoration: none; }
+  .loader { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink-2); font-size: 16px; }
+  .spinner { width: 36px; height: 36px; border: 3px solid #dfe6f7; border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rail .rbtn { margin-top: 10px; width: 100%; border: 0; border-radius: 8px; padding: 9px; background: #3b74ff; color: #fff; font-weight: 600; font-size: 13px; }
+  .rail .rbtn.ghost { background: #2d3039; color: #dfe3ee; }
+  .sebphone { position: absolute; right: 22px; bottom: 22px; width: 300px; z-index: 40; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .sp-lbl { font-size: 12px; font-weight: 700; color: #fff; background: #111116; border-radius: 8px 8px 0 0; padding: 6px 10px; }
+  .sp-card { background: radial-gradient(circle at 30% 20%,#3d4a5a,#161b22 70%); color: #fff; border-radius: 0 0 16px 16px; padding: 16px 18px 18px; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+  .sp-card h3 { margin: 4px 0; font-size: 22px; font-weight: 600; } .sp-k { font-size: 12.5px; opacity: .75; } .sp-s { font-size: 13px; opacity: .85; line-height: 1.4; }
+  .sp-acts { display: flex; justify-content: center; gap: 46px; margin-top: 14px; font-size: 12px; }
+  .sp-acts button { width: 52px; height: 52px; border-radius: 50%; border: 0; color: #fff; font-size: 20px; display: grid; place-items: center; margin: 0 auto 4px; }
+  .callbar { background: #34c759; color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 6px; cursor: pointer; }
+  .whisper { background: rgba(255,255,255,.1); border-radius: 10px; padding: 10px 12px; margin: 14px 26px 0 !important; font-size: 14px !important; font-style: italic; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 64px); gap: 14px 26px; margin-top: 22px; }
+  .keypad button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 26px; }
+  .scen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 14px; }
+  .scen button { background: #2d3039; color: #dfe3ee; border: 1px solid #3a3d47; border-radius: 8px; padding: 8px 4px; font-size: 11.5px; line-height: 1.25; }
+  .scen button b { display: block; font-size: 12.5px; color: #fff; }
+  .scen button.on { background: #24324f; border-color: #3b74ff; }
+  .scen-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: #9a9aa6; font-weight: 700; margin-bottom: 6px; }
+  .agent-ro { cursor: pointer; transition: box-shadow .2s; } .agent-ro:hover { box-shadow: 0 4px 22px rgba(0,65,217,.25); }
+  .zlogo-w { display: flex; align-items: center; gap: 6px; }
+
+  /* ---------- ZIM thread ---------- */
+  .thd { display: flex; align-items: center; gap: 10px; padding: 2px 14px 10px; border-bottom: 1px solid var(--line-2); }
+  .thd .nm { font-weight: 700; font-size: 15px; }
+  .thd .sub { font-size: 12px; color: var(--ink-3); }
+  .thd .call { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; }
+  .zav { width: 30px; height: 30px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; flex: 0 0 auto; }
+  .zav svg { width: 17px; height: 17px; }
+  .zav.lg { width: 48px; height: 48px; } .zav.lg svg { width: 26px; height: 26px; }
+  .aav { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(140deg,#4a5a78,#26324a); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: 0 0 auto; }
+  .aav.lg { width: 48px; height: 48px; font-size: 17px; }
+  .aav.xl { width: 92px; height: 92px; font-size: 30px; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+  .bav { background: linear-gradient(140deg,#d9a58a,#b0705a); }
+  .msgs { flex: 1; overflow: auto; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 12px; }
+  .msgs::-webkit-scrollbar { display: none; }
+  .msgs > * { flex-shrink: 0; }
+  .sysline { text-align: center; color: var(--ink-2); font-size: 13px; line-height: 1.45; padding: 4px 14px; }
+  .sysline .ck { width: 30px; height: 30px; border: 2px solid #7d7d85; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 8px; color: #7d7d85; font-size: 15px; }
+  .keep { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 10px; font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
+  .keep b { display: block; color: var(--ink); font-size: 14.5px; }
+  .keep .kic { width: 30px; height: 26px; background: #116a5c; color: #fff; border-radius: 5px; display: grid; place-items: center; font-size: 13px; flex: 0 0 auto; }
+  .sysline .ck.sm { width: 20px; height: 20px; font-size: 11px; border: 0; background: #6b6b73; color: #fff; margin-bottom: 4px; }
+  .datechip { text-align: center; font-size: 12px; color: var(--ink-3); }
+  .m { display: flex; gap: 8px; align-items: flex-start; }
+  .m .who { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .m .who small { font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+  .m .txt { font-size: 15px; line-height: 1.42; white-space: pre-line; }
+  .m.me { justify-content: flex-end; }
+  .m.me .bub { background: var(--blue); color: #fff; padding: 10px 14px; border-radius: 18px 18px 4px 18px; max-width: 78%; font-size: 15px; line-height: 1.4; }
+  .m.agent .bub { background: #f0f0f3; padding: 10px 14px; border-radius: 18px 18px 18px 4px; font-size: 15px; line-height: 1.4; }
+  .m .read { font-size: 11px; color: var(--ink-3); text-align: right; margin-top: 3px; }
+  .typing { display: inline-flex; gap: 4px; padding: 12px 14px; background: #f0f0f3; border-radius: 18px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #9a9aa2; animation: blink 1.2s infinite; }
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink { 0%,80%,100%{opacity:.25} 40%{opacity:1} }
+
+  .ro { border-radius: 14px; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.12); border: 1px solid var(--line-2); margin-left: 38px; overflow: hidden; }
+  .ro-hd { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px; font-weight: 700; font-size: 15px; }
+  .ro-ico { width: 34px; height: 34px; border-radius: 8px; background: #1b2b5a; display: grid; place-items: center; }
+  .ro-lbl { font-size: 13px; font-weight: 700; padding: 4px 12px 8px; }
+  .dates { display: flex; gap: 6px; overflow-x: auto; padding: 0 12px 4px; }
+  .dates::-webkit-scrollbar { display: none; }
+  .dcard { flex: 0 0 64px; height: 58px; border: 1px solid var(--line); border-radius: 8px; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .dcard b { font-size: 15px; } .dcard span { font-size: 12px; color: var(--ink-2); }
+  .dcard.on { border: 2px solid var(--blue); background: var(--blue-light); }
+  .ro-hint { font-size: 12.5px; color: var(--ink-2); padding: 8px 12px 10px; }
+  .times { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 4px 12px 10px; }
+  .tchip { border: 1px solid var(--line); border-radius: 18px; background: #fff; padding: 7px 0; font-size: 13px; }
+  .tchip.on { border: 2px solid var(--blue); background: var(--blue-light); padding: 6px 0; font-weight: 600; }
+  .ro-ft { border-top: 1px solid var(--line-2); padding: 8px 12px 12px; }
+  .ro-ft .btn { padding: 10px; font-size: 15px; }
+  .ro-done { display: flex; gap: 10px; align-items: center; padding: 4px 12px 14px; font-size: 14px; }
+  .ro-done .ck { width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: 0 0 auto; }
+  .ro-done .sm { font-size: 12.5px; color: var(--ink-2); }
+
+  /* Matching RO */
+  .match-searching { padding: 4px 14px 16px; }
+  .match-row { display: flex; align-items: center; gap: 12px; }
+  .radar { width: 52px; height: 52px; border-radius: 50%; background: var(--blue-light); position: relative; flex: 0 0 auto; display: grid; place-items: center; }
+  .radar::before, .radar::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--blue-link); animation: ring 1.8s infinite; opacity: 0; }
+  .radar::after { animation-delay: .9s; }
+  @keyframes ring { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+  .match-txt b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+  .match-txt span { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+  .match-steps { margin-top: 12px; display: grid; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
+  .match-steps div { display: flex; gap: 8px; align-items: center; }
+  .match-steps .s-ok { color: var(--green); font-weight: 700; width: 14px; }
+  .match-steps .s-wait { width: 14px; height: 14px; border: 2px solid #c5d4f5; border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+  .matched-card { padding: 4px 14px 14px; }
+  .matched-card .who { display: flex; gap: 12px; align-items: center; }
+  .matched-card .nm { font-weight: 700; font-size: 16px; }
+  .matched-card .co { font-size: 13px; color: var(--ink-2); }
+  .matched-card .rt { font-size: 13px; }
+  .matched-card .facts { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+  .matched-card .facts span { background: var(--bg); border-radius: 12px; padding: 4px 9px; font-size: 12px; color: var(--ink-2); }
+  .matched-card .btns { display: flex; gap: 8px; }
+  .matched-card .btns .btn { padding: 9px; font-size: 14px; }
+  .k-ok { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: .05em; }
+
+  .zhl { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 10px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .zhl b { color: var(--ink); display: block; font-size: 14px; }
+  .zhl .dl { flex: 0 0 30px; height: 26px; background: #116a5c; color: #fff; border-radius: 5px; display: grid; place-items: center; font-weight: 800; }
+
+  .composer { display: flex; align-items: center; gap: 10px; padding: 8px 14px 30px; border-top: 1px solid var(--line-2); background: #fff; }
+  .composer input { flex: 1; border: 1px solid #b9b9c0; border-radius: 22px; padding: 10px 14px; font-size: 15px; outline: none; }
+  .composer .send { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--blue); color: #fff; display: grid; place-items: center; }
+
+  /* Push / snack */
+  .push { position: absolute; top: 52px; left: 10px; right: 10px; background: rgba(245,245,247,.98); border-radius: 18px; padding: 11px 13px; display: flex; gap: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.25); z-index: 50; cursor: pointer; animation: drop .4s cubic-bezier(.2,.8,.2,1); }
+  @keyframes drop { from { transform: translateY(-120%);} to { transform: none; } }
+  .push.persist { animation: drop .4s cubic-bezier(.2,.8,.2,1), shake 3s 0.5s infinite; border: 2px solid var(--fub-green); }
+  @keyframes shake { 0%,8%,100% { transform: none; } 2% { transform: translateX(-4px); } 4% { transform: translateX(4px); } 6% { transform: translateX(-2px); } }
+  .push .app { width: 36px; height: 36px; border-radius: 9px; background: var(--blue-link); display: grid; place-items: center; flex: 0 0 auto; color: #fff; font-weight: 800; font-size: 13px; }
+  .push .app.fub { background: var(--fub); }
+  .push .app svg { width: 20px; height: 20px; }
+  .push .tt { font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; }
+  .push .tt small { font-weight: 400; color: var(--ink-3); }
+  .push .bb { font-size: 13.5px; line-height: 1.35; }
+  .snack { position: absolute; bottom: 96px; left: 16px; right: 16px; background: #1f1f24; color: #fff; padding: 12px 14px; border-radius: 10px; font-size: 14px; z-index: 50; animation: fade .3s; }
+
+  /* Call */
+  .callscr { position: absolute; inset: 0; z-index: 40; background: radial-gradient(circle at 30% 20%,#4b3a44,#1e1a22 60%,#121014); color: #fff; display: flex; flex-direction: column; align-items: center; padding-top: 70px; }
+  .callscr h2 { margin: 0; font-weight: 500; font-size: 28px; }
+  .callscr .from { font-size: 15px; opacity: .85; margin-top: 6px; display: flex; gap: 6px; align-items: center; }
+  .callscr .who2 { margin-top: 24px; font-size: 14px; opacity: .7; }
+  .callgrid { display: grid; grid-template-columns: repeat(3,76px); gap: 18px 26px; margin-top: 90px; }
+  .callgrid div { text-align: center; font-size: 12px; opacity: .9; }
+  .callgrid span { width: 66px; height: 66px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; margin: 0 auto 6px; font-size: 22px; }
+  .callacts { position: absolute; bottom: 70px; left: 0; right: 0; display: flex; justify-content: space-around; }
+  .callacts div { text-align: center; font-size: 13px; }
+  .callacts button { width: 70px; height: 70px; border-radius: 50%; border: 0; display: grid; place-items: center; margin: 0 auto 8px; font-size: 28px; color: #fff; }
+  .decline { background: var(--red); } .accept { background: #2f7cf6; }
+  /* ---------- FUB (Alan) — mirrors shipped Connections in FUB screens ---------- */
+  #alan.lock { background: linear-gradient(170deg,#1b2a4a 0%,#2d3f75 45%,#5a4a8a 100%); }
+  #alan.fubdark { background: #3b4651; }
+  #alan.fubwhite { background: #fff; }
+  .lock-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; color: #fff; padding-top: 6px; }
+  .lock-date { font-size: 17px; font-weight: 600; opacity: .9; }
+  .lock-time { font-size: 86px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin: 2px 0 26px; }
+  .lock-empty { font-size: 13px; opacity: .55; margin-top: 30px; }
+  .lnote { width: calc(100% - 24px); background: rgba(240,240,245,.82); backdrop-filter: blur(10px); color: #111; border-radius: 18px; padding: 11px 13px; display: flex; gap: 10px; margin-bottom: 8px; cursor: pointer; animation: drop .4s cubic-bezier(.2,.8,.2,1); }
+  .lnote.persist { animation: drop .4s cubic-bezier(.2,.8,.2,1), shake 3s .5s infinite; }
+  .lnote .ic { width: 34px; height: 34px; border-radius: 8px; flex: 0 0 auto; display: grid; place-items: center; }
+  .lnote .ic.fubic { background: conic-gradient(#f25a4a 0 25%,#f5b335 0 50%,#36b37e 0 75%,#2f8ae0 0); }
+  .lnote .ic.fubic::after { content: ""; width: 18px; height: 18px; border-radius: 4px; background: #fff; display: block; }
+  .lnote .ic.sms { background: #34c759; color: #fff; font-size: 17px; }
+  .lnote .tt { font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; }
+  .lnote .tt small { font-weight: 400; color: #666; }
+  .lnote .bb { font-size: 13.5px; line-height: 1.3; }
+  .lnote .bb a { color: #0a63d1; }
+  .lock-hint { margin-top: auto; margin-bottom: 40px; font-size: 13px; opacity: .7; }
+
+  .fc { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #f0f2f4; }
+  .fc-hd { background: #3b4651; color: #fff; text-align: center; font-weight: 700; font-size: 15px; padding: 4px 0 14px; }
+  .fc-timer { background: #e9ecef; text-align: center; font-size: 14.5px; font-weight: 600; padding: 10px; color: #2b333b; border-bottom: 1px solid #dde1e5; font-variant-numeric: tabular-nums; }
+  .fc-timer.low { background: #fde3e1; color: #c0281b; }
+  .fc-scroll { flex: 1; overflow: auto; }
+  .fc-scroll::-webkit-scrollbar { display: none; }
+  .fc-card { background: #fff; padding: 14px 16px; border-bottom: 1px solid #e1e4e8; margin-bottom: 8px; }
+  .fc-card h3 { margin: 0 0 10px; font-size: 17px; }
+  .fc-card h4 { margin: 14px 0 7px; font-size: 13.5px; }
+  .lo-name { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; margin-bottom: 9px; }
+  .ini { width: 30px; height: 30px; border-radius: 50%; background: #1f6f6a; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+  .ini.lg { width: 44px; height: 44px; font-size: 16px; }
+  .chip-g { display: inline-flex; align-items: center; gap: 5px; background: #eef0f2; border-radius: 6px; padding: 3px 8px; font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+  .chip-seller { background: #fff1d6; color: #7a4b00; }
+  .lo-row { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: #2b333b; margin: 4px 0; }
+  .cm-chip { display: inline-flex; align-items: center; gap: 5px; background: #dcebfb; color: #0b4f9c; border-radius: 6px; padding: 4px 9px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .rd { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.4; color: #2b333b; margin: 8px 0; }
+  .rd a, .fc a { color: #2f7fd6; text-decoration: none; font-weight: 600; }
+  .rd .see { display: block; font-weight: 600; }
+  .badge-g { display: inline-block; background: #d4f0d9; color: #165c2a; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 2px 7px; margin-bottom: 10px; }
+  .pcard { display: flex; gap: 12px; border: 1px solid #e1e4e8; border-radius: 10px; padding: 10px; }
+  .pcard .noimg { width: 92px; height: 74px; border-radius: 6px; background: #eef0f2; display: grid; place-items: center; color: #9aa3ab; font-size: 11px; text-align: center; line-height: 1.3; flex: 0 0 auto; }
+  .pcard .meta { flex: 1; min-width: 0; font-size: 12.5px; color: #2b333b; line-height: 1.35; }
+  .pcard .off { display: inline-block; background: #5b6670; color: #fff; font-size: 10.5px; font-weight: 700; border-radius: 4px; padding: 1px 6px; margin-bottom: 3px; }
+  .pcard b { font-size: 17px; display: block; }
+  .pcard small { color: #6b747c; font-weight: 400; font-size: 11.5px; }
+  .ingress { text-align: center; font-size: 12px; color: #4f5961; padding: 10px 22px 6px; line-height: 1.4; }
+  .fc-ft { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px 30px; background: #fff; border-top: 1px solid #e1e4e8; }
+  .fc-ft button { border-radius: 8px; padding: 12px; font-weight: 700; font-size: 15.5px; }
+  .fc-ft .dec { background: #fff; color: #d63a2f; border: 1px solid #e3a19b; }
+  .fc-ft .clm { background: #4b95e0; color: #fff; border: 0; }
+
+  .ft-hd { background: #fff; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; padding: 2px 10px 8px; border-bottom: 1px solid #e6e8eb; }
+  .ft-hd .c { display: flex; align-items: center; gap: 7px; justify-content: center; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .ft-hd button { background: none; border: 0; font-size: 22px; color: #2f7fd6; }
+  .ft-sub { font-size: 12px; color: #6b747c; padding: 6px 14px; border-bottom: 1px solid #f0f1f3; background: #fff; }
+  .ft-msgs { flex: 1; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
+  .ft-msgs > * { flex-shrink: 0; }
+  .ft-msgs::-webkit-scrollbar { display: none; }
+  .ft-day { text-align: center; font-size: 11.5px; color: #6b747c; }
+  .ft-sys { text-align: center; font-size: 12px; color: #6b747c; }
+  .ft-in { display: flex; gap: 8px; align-items: flex-end; max-width: 84%; }
+  .ft-in .lbl { font-size: 11px; color: #6b747c; margin: 0 0 2px 4px; }
+  .ft-in .b { background: #eef0f2; border-radius: 14px 14px 14px 4px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
+  .ft-in .b u { color: #1d5fa8; }
+  .ft-out { align-self: flex-end; max-width: 84%; }
+  .ft-out .b { background: #e9f2fc; border: 1px solid #cfe2f7; border-radius: 14px 14px 4px 14px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
+  .ft-out .m { font-size: 11px; color: #6b747c; text-align: right; margin-top: 2px; }
+  .ft-comp { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 30px; border-top: 1px solid #e6e8eb; background: #fff; }
+  .ft-comp .plus { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #c4cad0; background: #fff; color: #6b747c; font-size: 18px; display: grid; place-items: center; flex: 0 0 auto; }
+  .ft-comp textarea { flex: 1; border: 1px solid #c4cad0; border-radius: 16px; padding: 8px 12px; font-size: 14px; line-height: 1.4; resize: none; height: 40px; outline: none; font-family: inherit; }
+  .ft-comp textarea.tall { height: 104px; }
+  .ft-comp .send { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #2f7fd6; color: #fff; font-size: 15px; display: grid; place-items: center; flex: 0 0 auto; }
+
+  .fp-hd { background: #3b4651; color: #fff; padding: 2px 14px 0; }
+  .fp-hd .nav { display: flex; justify-content: space-between; font-size: 15px; padding: 2px 0 8px; }
+  .fp-hd .nav span { cursor: pointer; }
+  .fp-hd .who { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; }
+  .fp-hd .who b { font-size: 17px; display: block; }
+  .fp-hd .who span { font-size: 12px; opacity: .8; }
+  .fp-tabs { display: flex; gap: 18px; font-size: 13.5px; }
+  .fp-tabs span { padding-bottom: 9px; opacity: .7; cursor: pointer; }
+  .fp-tabs span.on { opacity: 1; border-bottom: 3px solid #4b95e0; font-weight: 600; }
+  .fp-bd { flex: 1; overflow: auto; background: #f0f2f4; }
+  .fp-bd::-webkit-scrollbar { display: none; }
+  .fp-t { font-size: 11px; font-weight: 700; color: #6b747c; letter-spacing: .05em; padding: 12px 14px 5px; text-transform: uppercase; }
+  .fp-s { background: #fff; border-top: 1px solid #e6e8eb; border-bottom: 1px solid #e6e8eb; }
+  .fp-li { display: flex; gap: 10px; align-items: center; padding: 11px 14px; font-size: 14px; border-bottom: 1px solid #f0f1f3; }
+  .fp-li:last-child { border-bottom: 0; }
+  .fp-li .meta { flex: 1; min-width: 0; }
+  .fp-li small { display: block; color: #6b747c; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fp-li .add { color: #2f7fd6; }
+  .fp-ic { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; font-size: 13px; flex: 0 0 auto; }
+  .fp-ic.msg { background: #7b7fe8; } .fp-ic.ph { background: #3fbf7f; } .fp-ic.zc { background: #4b95e0; outline: 2px solid #c63fd0; outline-offset: 2px; }
+  .fp-ic:disabled { opacity: .35; cursor: not-allowed; }
+  .smart { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: #fff; border-bottom: 1px solid #e6e8eb; }
+  .smart b { color: #8a3bd1; font-size: 13.5px; display: block; }
+  .smart small { color: #6b747c; font-size: 12px; }
+  .cal-row { display: flex; gap: 10px; padding: 11px 14px; font-size: 13.5px; background: #fff; border-bottom: 1px solid #f0f1f3; }
+  .cal-row .bar { width: 3px; border-radius: 2px; background: #d63a2f; }
+
+  .dsheet-bg { position: absolute; inset: 0; z-index: 35; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; }
+  .dsheet { width: 100%; background: #fff; border-radius: 24px 24px 0 0; padding: 8px 16px 34px; animation: up .3s; }
+  .dsheet .hd { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 12px; }
+  .dsheet h3 { margin: 0; font-size: 18px; }
+  .dsheet p { font-size: 14.5px; color: #2b333b; line-height: 1.45; margin: 0 0 16px; }
+  .dsheet .x { width: 26px; height: 26px; border-radius: 50%; border: 0; background: #4f5961; color: #fff; font-size: 12px; }
+  .dsheet .go { width: 100%; background: #e8554a; color: #fff; border: 0; border-radius: 10px; padding: 13px; font-weight: 700; font-size: 16px; }
+
+  .outgoing { position: absolute; inset: 0; z-index: 40; background: linear-gradient(180deg,#2c3a47,#11181f); color: #fff; display: flex; flex-direction: column; align-items: center; padding-top: 90px; }
+  .outgoing .av { width: 90px; height: 90px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 30px; margin-bottom: 16px; background: #1f6f6a; }
+  .outgoing h2 { margin: 0; font-weight: 600; font-size: 26px; }
+  .outgoing p { opacity: .8; margin: 6px 0; font-size: 15px; text-align: center; padding: 0 30px; }
+  .lnote.apush { position: absolute; top: 52px; left: 12px; width: auto; right: 12px; z-index: 50; box-shadow: 0 8px 30px rgba(0,0,0,.25); background: rgba(245,245,247,.98); }
+
+  /* ---------- Rail ---------- */
+  .rail h1 { font-size: 16px; margin: 0 0 4px; }
+  .rail .sub { font-size: 12px; color: #9a9aa6; margin-bottom: 14px; line-height: 1.45; }
+  .event { background: #24324f; border: 1px solid #36508a; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .event .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: #8fb3ff; font-weight: 700; margin-bottom: 6px; }
+  .event .d { font-size: 13.5px; line-height: 1.45; color: #e6ecf8; }
+  .steps { list-style: none; padding: 0; margin: 0; }
+  .steps li { display: flex; gap: 10px; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.38; color: #8e8e9a; cursor: pointer; align-items: center; }
+  .steps li:hover { background: #2a2c33; }
+  .steps li .n { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 1px solid #50525c; display: grid; place-items: center; font-size: 11px; }
+  .steps li.done .n { background: #233a2e; border-color: #233a2e; color: #7fd3a5; }
+  .steps li.active { background: #2d3039; color: #fff; }
+  .steps li.active .n { background: #3b74ff; border-color: #3b74ff; color: #fff; }
+  .steps li .who-tag { margin-left: auto; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #2c3a5c; color: #a9c2ff; }
+  .steps li .who-tag.al { background: #22382c; color: #8fd9ad; }
+  .note { margin-top: 14px; background: #2a2c33; border-left: 3px solid #3b74ff; border-radius: 6px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; color: #d4d4dc; }
+  .note .tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #8fb3ff; font-weight: 700; display: block; margin-bottom: 4px; }
+  .rail-actions { margin-top: 14px; display: flex; gap: 8px; }
+  .rail-actions button { flex: 1; background: #2d3039; color: #e6e6ec; border: 0; border-radius: 6px; padding: 9px; font-size: 12.5px; }
+  .speed { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #9a9aa6; margin-top: 12px; }
+  .speed button { background: #2d3039; color: #ccc; border: 0; border-radius: 5px; padding: 4px 8px; font-size: 12px; }
+  .speed button.on { background: #3b74ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="stage" id="stage">
+    <div class="device" id="dev-b"><div class="device-lbl">Sebastian <small>· zillow.com on desktop (homeowner)</small><span class="yt">YOUR TURN</span></div>
+      <div class="browser"><div class="bchrome"><div class="dots"><i></i><i></i><i></i></div><div class="nav">‹ › ↻</div><div class="url" id="b-url"></div><div style="width:90px"></div></div><div class="bview" id="beth"></div></div></div>
+    <div class="device" id="dev-a"><div class="device-lbl">Alan <small>· Follow Up Boss (listing agent)</small><span class="yt">YOUR TURN</span></div><div class="phone"><div class="screen" id="alan"></div></div></div>
+  </div>
+  <aside class="rail">
+    <h1>Seller Connections in ZIM</h1>
+    <div class="sub">Clickable prototype. You play both sides: <b>Sebastian</b> (homeowner, zillow.com on desktop) and <b>Alan</b> (listing agent, Follow Up Boss). The highlighted device is waiting on you.</div>
+    <div id="scen"></div>
+    <div id="event"></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="note" id="note"></div>
+    <div class="speed">Message pacing:
+      <button data-sp="1.6">Slow</button><button data-sp="1" class="on">Normal</button><button data-sp="0.4">Fast</button></div>
+    <div class="rail-actions"><button id="restart">↺ Restart</button><button id="back">← Back</button><button id="fwd">Next →</button></div>
+  </aside>
+</div>
+
+<script>
+/* ================== Data ================== */
+const AGENT = { name: 'Alan Smith', first: 'Alan', initials: 'AS', co: 'Star Properties', rating: '5.0', reviews: 61, sold: 14 };
+const ADDR = '2418 Willow Creek Dr, Seattle, WA 98103';
+const DEMO = { first: 'Sebastian', last: 'Seller', email: 'sebastian.seller@email.com', phone: '(206) 555-0148' };
+const BETH = {
+  get first() { return (S.form.first || DEMO.first).trim(); },
+  get name() { return `${S.form.first || DEMO.first} ${S.form.last || DEMO.last}`.trim(); },
+  get initials() { return ((S.form.first || DEMO.first)[0] + (S.form.last || DEMO.last)[0]).toUpperCase(); },
+  get email() { return S.form.email || DEMO.email; },
+};
+const REQ_MSG = "I'm thinking about selling my home and would like to talk with a partner agent.";
+const IMG = (room, n) => `https://delivery.digitallibrary.zillowgroup.com/public/${room}-${n}-desktop_jpg_CMS_Thumbnail.jpg`;
+const QUALITY = [['Fixer upper','Needs significant repairs'],['Dated',"Hasn't been updated recently"],['Standard','Updated with common finishes'],['High-end','High-quality upgrades'],['Luxury','Elegant, top-tier finishes']];
+
+/* Seller questionnaire: page order, copy and options are from production MISO schema (miso-web-content src/data/schema.json) */
+const QP = [
+  { id: 'address-verification', ws: 'Home details', type: 'address', path: 'address-verification' },
+  { id: 'moving-partners', ws: 'Moving details', type: 'radio', h: 'Before we get started, do any of these apply to you?', p: 'We may be required to share your selling options with your agent if an agreement has been signed.',
+    opts: ['I am a real estate agent for the owner','I am a real estate agent and the owner','I am working with a home builder','I have signed an agreement with an agent to sell my home','None of these apply to me'], demo: 'None of these apply to me' },
+  { id: 'moving-timeline', ws: 'Moving details', type: 'radio', h: 'How soon would you like to sell?', opts: ['As soon as possible','Within 1 month','2-3 months','4+ months','Just browsing'], demo: '2-3 months' },
+  { id: 'home-facts-beds-baths', ws: 'Home details', type: 'facts', h: 'Review your home details', p: 'Update any missing or incorrect info.' },
+  { id: 'home-facts-exterior', ws: 'Home details', type: 'exterior', h: 'Does your home have a pool?' },
+  { id: 'home-facts-basement', ws: 'Home details', type: 'radio', h: 'Does your home have a basement?', opts: ['Yes','No'], demo: 'No' },
+  { id: 'home-quality-exterior', ws: 'Home quality', type: 'cards', room: 'exterior', h: "How would you describe your home's exterior?", demo: 'Standard' },
+  { id: 'home-quality-living-room', ws: 'Home quality', type: 'cards', room: 'livingroom', h: 'How would you describe your living room?', demo: 'Standard' },
+  { id: 'home-quality-bathroom', ws: 'Home quality', type: 'cards', room: 'bathroom', h: 'How would you describe your main bathroom?', demo: 'Dated' },
+  { id: 'home-quality-kitchen', ws: 'Home quality', type: 'cards', room: 'kitchen', h: 'How would you describe your kitchen?', demo: 'High-end' },
+  { id: 'features-countertops', ws: 'Additional info', type: 'radio', h: 'What type of countertops are in the kitchen?', opts: ['Laminate/formica','Corian','Solid stone slab (granite, quartz, marble)','Granite tile','Other tile','None of the above'], demo: 'Solid stone slab (granite, quartz, marble)' },
+  { id: 'features-entry-communities', ws: 'Additional info', type: 'radio', h: "Is your home part of a home owner's association (HOA)?", opts: ['Yes','No'], demo: 'No' },
+  { id: 'features-flags', ws: 'Additional info', type: 'checks', h: 'To the best of your knowledge, do any of these apply to your home?', p: 'Select all that apply.',
+    opts: ['Leased or financed solar panels','Foundation issues','Fire damage','Septic system','Asbestos siding','Horse property','Mobile or manufactured home','Unique ownership structure','Part of a Below Market Rate (BMR) Ownership Program','Rent-controlled and has a tenant','Existing active or inactive underground fuel oil tanks','Cesspool on property','None of these apply to my home'], demo: ['None of these apply to my home'] },
+  { id: 'contact-email', ws: 'Contact info', type: 'email', path: 'contact?path=email' },
+  { id: 'contact-name', ws: 'Contact info', type: 'name', path: 'contact?path=name' },
+  { id: 'contact-phone', ws: 'Contact info', type: 'phone', path: 'contact?path=phone' },
+];
+const Q_CONTACT = QP.findIndex(p => p.id === 'contact-email');
+
+const STEPS = [
+  { who: 'Sebastian', title: 'zillow.com → Sell', note: 'Entry point is the real <b>zillow.com</b> homepage on desktop (captured live). Sebastian clicks <b>Sell</b> in the top nav.' },
+  { who: 'Sebastian', title: '/sell → “Sell with a Zillow partner agent”', note: 'The real <b>zillow.com/sell/</b> page, captured live. Sebastian scrolls to <b>Sell with a Zillow partner agent</b> and clicks <b>Get started</b>. In production this links to <code>/sell/options/address-verification?utm_content=showcase-agent-module</code>. Nothing on this page changes in the concept.' },
+  { who: 'Sebastian', title: 'Questionnaire: address', note: 'The real MISO <b>address-verification</b> page (screenshot plus a live input). Production uses address autocomplete. The demo suggests a fictional address.' },
+  { who: 'Sebastian', title: 'Seller questionnaire (12 pages)', note: 'Page order, questions, options and photos come straight from the production MISO schema (<code>miso-web-content/src/data/schema.json</code>): moving partners → timeline → home facts (prefilled from public records) → exterior → basement → 4 home-quality photo pages → countertops → HOA → feature flags. <b>Unchanged in the concept.</b> Use the rail button to answer a page for you.' },
+  { who: 'Sebastian', title: 'Contact info: email → name → phone', note: 'Real MISO contact pages and copy. Phone uses the production copy: <i>“We’ll send you a text so you can get help when you’re ready. You don’t need to reply.”</i> Phone is required, and the agent receives it with the lead.' },
+  { who: 'Sebastian', title: 'Redirect → Zillow Inbox', note: 'In production, the phone page sends Sebastian through <b>Zillow sign-in (email one-time code)</b> and then to <code>/create-offer</code> and the selling-options results. <b>Concept change:</b> the redirect lands in the <b>Zillow Inbox</b> (ZIM on web) instead. Sign-in is <b>skipped in this prototype</b> to keep the demo moving.' },
+  { who: 'Sebastian', title: 'Inbox: “How should your agent reach you?”', note: 'Sebastian lands in the Zillow coordinator thread, and the <b>Call Scheduler RO comes first</b>: <b>Schedule a call</b> or <b>Message only</b>. If Sebastian doesn’t choose, the RO <b>times out after 3 minutes</b> (<b>15 seconds in this demo</b>) and we connect them anyway. After the choice or timeout, the coordinator says <b>we’re matching them with an agent now</b> and how the agent will reach out (at the scheduled call time, or in their Zillow inbox), and the connection goes out. Once Alan claims, the coordinator confirms the agent in an <b>introduction RO</b>. The three outcomes are the three demo scenarios (buttons above). The ZIM web layout is recreated (the inbox needs sign-in to capture).' },
+  { who: 'Alan', title: { call: 'FUB: Scheduled Call connection arrives', msg: 'FUB: Text-Only connection arrives', none: 'FUB: Text-Only connection (timed out)' }, note: {
+      call: '<b>Scenario 1: Sebastian scheduled a call.</b> This is the shipped <b>Scheduled Call</b> variant of Connections in FUB. Alan gets a time-sensitive <b>“Zillow Connection”</b> push plus SMS (2 min to open). The claim screen shows <b>Contact method &amp; timing: 📞 Phone call · Requested for &lt;date/time&gt;</b>, a <b>5:00</b> claim timer, the seller deltas (<b>Seller connection</b>, <b>Seller Inquiry</b>, Off market, Zestimate, View seller form), and the ingress “You’ll be redirected to Zillow Messaging, and the appointment will be added to your FUB calendar.”',
+      msg: '<b>Scenario 2: Sebastian chose message only.</b> This is the shipped <b>Text-Only</b> variant. Same push plus SMS and the same modular claim screen with a 5:00 timer, but <b>Contact method &amp; timing: 💬 Zillow messages · Immediately</b> and the ingress “You’ll be directed to Zillow Messaging to contact the lead.” No appointment, and no pre-filled intro after claim.',
+      none: '<b>Scenario 3: Sebastian did nothing.</b> The RO timed out (3 min in production, 15 s here), so the coordinator says <i>“We didn’t hear from you, so we’ll have your agent message you in your inbox,”</i> and the lead <b>defaults to message only</b>. Alan gets the same <b>Text-Only</b> connection as scenario 2: <b>💬 Zillow messages · Immediately</b>, with a 5:00 claim timer.' } },
+  { who: 'Alan', title: 'Alan claims → Sebastian sees their agent', note: {
+      call: 'As shipped, <b>Claim deep-links Alan into the Zillow Messages thread</b>. The appointment goes on his <b>FUB calendar</b> and the intro is <b>pre-filled</b>. The coordinator confirms who Sebastian’s agent is in an <b>introduction RO</b> (Alan’s card). Clicking it opens the <b>separate agent conversation</b>.',
+      msg: 'As shipped for Text-Only, <b>Claim drops Alan into the Zillow Messages thread</b> with an empty composer (no pre-filled intro). The coordinator confirms the agent in an <b>introduction RO</b> (Alan’s card), which opens the separate agent conversation.',
+      none: 'Same as message only: <b>Claim drops Alan into the Zillow Messages thread</b>, and the coordinator confirms Alan in an <b>introduction RO</b>, which opens the separate agent conversation.' } },
+  { who: 'Alan', title: 'Alan messages Sebastian from FUB', note: 'Alan sends from the FUB Zillow Messages thread. It lands in Sebastian’s web inbox (<b>Keep in touch</b> card, “You connected with…”, plus “Call is scheduled…” in scenario 1) with an in-page notification. Replies come back to FUB.' },
+];
+
+/* ================== State ================== */
+let S;
+let MODE = 'call';                 // scenario used by the step jumper
+const curMode = () => S.mode || MODE;
+const pick = v => (v && typeof v === 'object') ? v[curMode()] : v;
+function freshState(speed = 1) {
+  return {
+    step: 0, speed,
+    b: { screen: 'home', qi: 0, conv: 'zc', sheet: null, push: null, snack: null, draft: '', code: '' },
+    a: { screen: 'lock', push: null, claimLeft: 300, draft: '', snack: null, sheet: null, tab: 'info' },
+    form: { address: '', addrDraft: '', email: '', first: '', last: '', phone: '' },
+    q: {}, facts: { homeType: 'SINGLE_FAMILY', sqft: '1640', year: '1925', bedrooms: 3, bathroomsFull: 1, bathroomsThreeQuarters: 1, bathroomsHalf: 0, floors: 2, pool: '', garage: 1, carport: 0 },
+    zc: [], agent: [], typingB: null,
+    call: { day: null, time: null, booked: false },
+    connSent: false, matched: false, introShown: false,
+    shareNum: false, phoneSaved: false,
+    unreadB: false, unreadA: false,
+    callState: null, callSecs: 0,
+    mode: null, roLeft: 15, roIv: null, pstn: null, pstnSecs: 0, pstnIv: null, alanSawDetails: false,
+    timers: [], intervals: []
+  };
+}
+S = freshState();
+
+const elB = document.getElementById('beth'), elA = document.getElementById('alan');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const later = (fn, ms) => S.timers.push(setTimeout(fn, ms * S.speed));
+const street = () => (S.form.address || ADDR).split(',')[0];
+const nowTime = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const timeline = () => S.q['moving-timeline'] || '2-3 months';
+const phoneDigits = () => S.form.phone.replace(/\D/g, '');
+
+/* ================== Icons ================== */
+const ZMARK = (c, sz) => `<svg ${sz?`width="${sz}" height="${sz}"`:''} viewBox="0 0 24 24" fill="${c}"><path d="M3.5 9.2 12 3l8.5 6.2v2.1h-2.6L12 7 6.1 11.3H3.5zM6.3 21v-2.4l7.4-5.4H6.3v-2.5h11.4v2.4l-7.4 5.4h7.4V21z"/></svg>`;
+const SB = dark => `<div class="statusbar ${dark?'dark':''}"><span>9:41</span><span class="sb-icons">
+  <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+  <svg viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.3-1.4A10.4 10.4 0 0 0 8 .5C5.2.5 2.6 1.6.7 3.5L2 4.9a8.4 8.4 0 0 1 6-2.4zm0 3.6c1.4 0 2.6.5 3.5 1.4l1.4-1.4A6.9 6.9 0 0 0 8 4.1c-1.9 0-3.6.7-4.9 2l1.4 1.4c.9-.9 2.1-1.4 3.5-1.4zM8 12l2.2-2.3a3.1 3.1 0 0 0-4.4 0z"/></svg>
+  <svg viewBox="0 0 27 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3" opacity=".5"/><rect x="2" y="2" width="19" height="8" rx="2" fill="currentColor" stroke="none"/><path d="M24.5 4v4" stroke-linecap="round"/></svg>
+  </span></div><div class="island"></div>`;
+const CAL = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fb0ff" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="17" cy="17" r="3" fill="#1b2b5a"/></svg>`;
+const SEND = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg>`;
+const PHONE = c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>`;
+
+/* ================== Dates ================== */
+function dateOpts() {
+  const out = []; const d0 = new Date(); const dn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  for (let i = 0; out.length < 5; i++) {
+    const d = new Date(d0); d.setDate(d0.getDate() + i);
+    if (d.getDay() === 0) continue;
+    const mon = d.toLocaleString('en-US', { month: 'short' });
+    out.push({ key: i, top: i === 0 ? 'Today' : dn[d.getDay()], sub: mon + ' ' + d.getDate(), long: i === 0 ? 'today' : `${dn[d.getDay()]}, ${mon} ${d.getDate()}` });
+  }
+  return out;
+}
+const TIMES = ['9:00 AM','10:30 AM','12:00 PM','2:00 PM','4:30 PM','6:00 PM'];
+const callLabel = () => { const d = dateOpts().find(x => x.key === S.call.day); return d ? `${d.long} at ${S.call.time}` : ''; };
+const cap = s => s.replace(/^./, c => c.toUpperCase());
+
+/* ================== Render helpers ================== */
+function paint(root, html) {
+  const act = document.activeElement; let keep = null;
+  if (act && root.contains(act) && act.id) keep = { id: act.id, s: act.selectionStart, e: act.selectionEnd };
+  const scrollers = {}; root.querySelectorAll('[data-scroll]').forEach(n => scrollers[n.dataset.scroll] = { top: n.scrollTop, atBottom: n.scrollHeight - n.scrollTop - n.clientHeight < 40 });
+  root.innerHTML = html;
+  root.querySelectorAll('[data-scroll]').forEach(n => {
+    const p = scrollers[n.dataset.scroll];
+    if (n.dataset.top !== undefined) { n.scrollTop = p ? p.top : 0; return; }
+    n.scrollTop = (!p || p.atBottom || n.dataset.stick) ? n.scrollHeight : p.top;
+  });
+  if (keep) { const n = root.querySelector('#' + keep.id); if (n) { n.focus(); try { n.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+}
+function render() { renderSebastian(); renderAlan(); renderRail(); }
+const fmtT = t => `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+
+/* ================== BETH (desktop web) ================== */
+function urlFor() {
+  const b = S.b;
+  if (b.screen === 'home') return '<b>zillow.com</b>';
+  if (b.screen === 'sell') return '<b>zillow.com</b>/sell/';
+  if (b.screen === 'q') { const p = QP[b.qi]; return `<b>zillow.com</b>/sell/options/${p.path || 'questionnaire?pageId=' + p.id}`; }
+  if (b.screen === 'auth') return '🔒 <b>zillow.com</b>/user/login?entryPoint=miso';
+  if (b.screen === 'redirect') return '<b>zillow.com</b>/inbox/';
+  return `<b>zillow.com</b>/inbox/${b.conv === 'agent' ? 'conversation/alan-smith' : 'conversation/zillow-coordinator'}`;
+}
+function renderSebastian() {
+  const b = S.b; let h = '';
+  switch (b.screen) {
+    case 'home': h = `<div class="shot" style="background-image:url(assets/00-home.png)"></div><button class="hot" id="w-sell" style="left:226px;top:16px;width:66px;height:48px" title="Sell"></button>`; break;
+    case 'sell': h = sellPage(); break;
+    case 'q': h = qPage(); break;
+    case 'auth': h = authPage(); break;
+    case 'redirect': h = `<div class="loader"><div><div class="spinner"></div>Taking you to your Zillow Inbox…</div></div>`; break;
+    case 'inbox': h = inboxWeb(); break;
+  }
+  let ov = '';
+  if (b.sheet) ov += modalHTML();
+  if (S.callState === 'ringing') ov += `<div class="sebphone fade-in"><div class="sp-lbl">📱 Sebastian’s phone</div><div class="sp-card"><div class="sp-k">Incoming call</div><h3>${AGENT.name}</h3><div class="sp-s">(206) 555-0199 · mobile</div>
+    <div class="sp-acts"><div><button class="decline" id="c-decline">✕</button>Decline</div><div><button class="accept pulse" id="c-accept">✓</button>Accept</div></div></div></div>`;
+  if (S.callState === 'live') ov += `<div class="sebphone"><div class="sp-lbl">📱 Sebastian’s phone</div><div class="sp-card"><div class="sp-k">Connected · <span class="ctime">${fmtT(S.callSecs)}</span></div><h3>${AGENT.name}</h3><div class="sp-s">(206) 555-0199</div>
+    <div class="sp-acts"><div><button class="decline" id="c-end">✕</button>End</div></div></div></div>`;
+  if (b.push && !S.callState) ov += `<div class="wtoast" id="b-push">${b.push.to === 'agent' ? `<div class="aav">${AGENT.initials}</div>` : `<div class="zav">${ZMARK('#fff')}</div>`}<div style="flex:1"><div class="tt">${b.push.title}</div><div class="bb">${b.push.body}</div></div><span style="color:var(--ink-3);font-size:12px">now</span></div>`;
+  if (S.pstn) ov += sebPhoneHTML();
+  if (b.snack) ov += `<div class="wsnack">${b.snack}</div>`;
+  paint(elB, h + ov);
+  document.getElementById('b-url').innerHTML = urlFor();
+  wireSebastian();
+}
+
+function sebPhoneHTML() {
+  const t = `<span class="ptime">${fmtT(S.pstnSecs)}</span>`;
+  let inner;
+  if (S.pstn === 'sebRinging') inner = `<div class="sp-k">Incoming call</div><h3>Zillow</h3><div class="sp-s">(855) 672-9077 · mobile</div>
+      <div class="sp-acts"><div><button class="decline" id="seb-decline">✕</button>Decline</div><div><button class="accept pulse" id="seb-answer">✓</button>Accept</div></div>`;
+  else if (S.pstn === 'bridged') inner = `<div class="sp-k">Connected · ${t}</div><h3>Alan Smith</h3><div class="sp-s">Zillow partner agent · via Zillow</div>
+      <div class="sp-acts"><div><button class="decline" id="seb-end">✕</button>End</div></div>`;
+  else inner = `<div class="sp-k">Zillow · ${t}</div><h3>Please hold</h3><div class="sp-s">🔊 “Thanks for calling Zillow. We’re connecting you with a local partner agent now.”</div>`;
+  return `<div class="sebphone fade-in"><div class="sp-lbl">📱 Sebastian’s phone</div><div class="sp-card">${inner}</div></div>`;
+}
+function sellPage() {
+  // Full-page capture of zillow.com/sell/ at 1425px. "Get started" in the partner-agent module sits at (663, 1380), 240×56.
+  return `<div class="sellscroll" data-scroll="sell" data-top id="sellscroll"><div class="wrap"><img src="assets/02-sell-full.jpeg" alt="zillow.com/sell">
+      <button class="hot soft" id="w-explore" style="left:204px;top:442px;width:228px;height:58px;border-radius:8px" title="Explore your options"></button>
+      <button class="hot" id="w-gs" style="left:663px;top:1380px;width:240px;height:56px" title="Get started"></button></div></div>
+    <button class="scroll-hint" id="w-hint">Scroll to “Sell with a Zillow partner agent” ↓</button>`;
+}
+
+function qOk(p) {
+  const v = S.q[p.id];
+  switch (p.type) {
+    case 'address': return !!S.form.address;
+    case 'radio': case 'cards': return !!v;
+    case 'checks': return Array.isArray(v) && v.length > 0;
+    case 'facts': return true;
+    case 'exterior': return !!S.facts.pool;
+    case 'email': return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.form.email);
+    case 'name': return !!(S.form.first.trim() && S.form.last.trim());
+    case 'phone': return phoneDigits().length >= 10;
+  }
+}
+function ud(key, label) {
+  return `<div class="mq-field"><span class="mq-lbl">${label}</span><div class="ud"><button data-ud="${key}" data-d="-1">−</button><b>${S.facts[key]}</b><button data-ud="${key}" data-d="1">+</button></div></div>`;
+}
+function qPage() {
+  const p = QP[S.b.qi], v = S.q[p.id];
+  const pct = Math.round(((S.b.qi + 1) / (QP.length + 1)) * 100);
+  const top = `<div class="mq-top"><a id="q-exit">Exit</a></div><div class="mq-prog"><i style="width:${Math.max(6, pct)}%"></i></div>`;
+  const bot = (ok) => `<div class="mq-bot">${S.b.qi > 0 ? `<button class="mq-back" id="q-back">Back</button>` : '<span></span>'}<button class="mq-next ${ok?'pulse':''}" id="q-next" data-testid="NextButton" ${ok?'':'disabled'}>Next</button></div>`;
+  if (p.type === 'address') {
+    // Real screenshot of /sell/options/address-verification with a live input laid over the address box
+    const d = S.form.addrDraft;
+    const sugg = d.length >= 3 && !S.form.address ? `<div class="mq-sugg" style="left:211px;right:auto;width:664px;top:474px"><div class="pulse" id="q-sugg">📍 <span><b>2418 Willow Creek Dr</b>, Seattle, WA 98103</span></div><div style="color:var(--ink-3);cursor:default">Powered by Zillow address search</div></div>` : '';
+    return `<div class="shot" style="background-image:url(assets/03-address.png)"></div>
+      <button class="hot soft" id="q-exit" style="left:1366px;top:30px;width:44px;height:30px;outline:none;background:transparent"></button>
+      <input class="mq-in" id="q-addr" style="position:absolute;left:211px;top:418px;width:664px;height:54px" placeholder="Enter your address" value="${esc(S.form.address || d)}" autocomplete="off">
+      ${sugg}
+      <button class="mq-next ${qOk(p)?'pulse':''}" id="q-next" data-testid="NextButton" style="position:absolute;left:1274px;top:624px" ${qOk(p)?'':'disabled'}>Next</button>`;
+  }
+  let body = '';
+  if (p.type === 'radio') body = `<div class="mq-opts">${p.opts.map(o => `<label class="mq-radio ${v===o?'on':''}" data-qv="${esc(o)}"><span class="rc"></span>${esc(o)}</label>`).join('')}</div>`;
+  if (p.type === 'checks') body = `<div class="mq-opts" style="grid-template-columns:1fr 1fr 1fr;max-width:1050px;gap:8px">${p.opts.map(o => `<label class="mq-radio ${(v||[]).includes(o)?'on':''}" data-qc="${esc(o)}" style="font-size:14px;padding:9px 12px;line-height:1.3"><span class="rc sq"></span>${esc(o)}</label>`).join('')}</div>`;
+  if (p.type === 'cards') body = `<div class="mq-cards">${QUALITY.map(([t, d], i) => `<button class="mq-card ${v===t?'on':''}" data-qv="${t}"><div class="im" style="background-image:url(${IMG(p.room, i+1)})"></div><div class="tx"><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>`;
+  if (p.type === 'facts') {
+    const f = S.facts;
+    body = `<div class="mq-grid">
+      <div class="mq-field"><span class="mq-lbl">Home type</span><select class="mq-sel" id="f-homeType">${[['SINGLE_FAMILY','Single Family'],['TOWNHOUSE','Townhouse'],['APARTMENT','Apartment'],['CONDO','Condo'],['MULTI_FAMILY','Multi-Family'],['MANUFACTURED','Mobile Home']].map(([k,t]) => `<option value="${k}" ${f.homeType===k?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="mq-field"><span class="mq-lbl">Year built</span><input class="mq-in" style="height:48px" id="f-year" value="${esc(f.year)}"></div>
+      <div class="mq-field" style="grid-column:1/-1;max-width:460px"><span class="mq-lbl">Square footage (above ground)</span><input class="mq-in" style="height:48px" id="f-sqft" value="${esc(f.sqft)}"><div class="mq-help">Tip: Don’t include basements, non-permitted additions, or non-heated square footage.</div></div>
+      ${ud('bedrooms','Bedrooms')}${ud('floors','Floors (above ground)')}${ud('bathroomsFull','Full bathrooms')}${ud('bathroomsThreeQuarters','3/4 bathrooms')}${ud('bathroomsHalf','1/2 bathrooms')}</div>`;
+  }
+  if (p.type === 'exterior') body = `<div class="mq-field"><select class="mq-sel" id="f-pool"><option value="" ${!S.facts.pool?'selected':''} disabled>Select</option>${['No','In-ground','Above ground','Community Pool'].map(o => `<option ${S.facts.pool===o?'selected':''}>${o}</option>`).join('')}</select></div>
+      <h2 class="mq-h sm" style="margin-top:30px">How many covered parking spaces does your home have?</h2><div style="display:flex;gap:40px">${ud('garage','Garage')}${ud('carport','Carport')}</div>`;
+  if (p.type === 'email') return `${top}<div class="mq-body" data-scroll="q" data-top><h1 class="mq-h">What's your email?</h1><p class="mq-p">Sign in or create an account to view your selling options.</p>
+      <div class="mq-field"><span class="mq-lbl">Email</span><input class="mq-in" id="c-email" value="${esc(S.form.email)}" autocomplete="off"></div>
+      <div class="mq-fine">By tapping Next, I accept Zillow’s <a>Terms of Use</a>.</div></div>${bot(qOk(p))}`;
+  if (p.type === 'name') return `${top}<div class="mq-body" data-scroll="q" data-top><h1 class="mq-h">What's your name?</h1>
+      <div class="mq-field"><span class="mq-lbl">First name</span><input class="mq-in" id="c-first" value="${esc(S.form.first)}" autocomplete="off"></div>
+      <div class="mq-field"><span class="mq-lbl">Last name</span><input class="mq-in" id="c-last" value="${esc(S.form.last)}" autocomplete="off"></div></div>${bot(qOk(p))}`;
+  if (p.type === 'phone') return `${top}<div class="mq-body" data-scroll="q" data-top><h1 class="mq-h">What's your phone number</h1><p class="mq-p">We'll send you a text so you can get help when you're ready. You don't need to reply.</p>
+      <div class="mq-field"><span class="mq-lbl">Phone</span><input class="mq-in" id="c-phone" value="${esc(S.form.phone)}" autocomplete="off"></div>
+      <div class="mq-fine">By tapping "Next", you agree that Zillow Group and its affiliates, and other real estate professionals may call/text you about your inquiry, which may involve use of automated means and prerecorded/artificial voices. You don't need to consent as a condition of buying any property, goods or services. Message/data rates may apply. You also consent to email marketing from Zillow Group and our <a>Terms of Use</a>. We may share information about your recent and future site activity with your agent to help them understand what you're looking for in a home.</div></div>${bot(qOk(p))}`;
+  return `${top}<div class="mq-body" data-scroll="q" data-top><h1 class="mq-h">${p.h}</h1>${p.p ? `<p class="mq-p">${p.p}</p>` : ''}${body}</div>${bot(qOk(p))}`;
+}
+function authPage() {
+  const ok = S.b.code.replace(/\D/g,'').length === 6;
+  return `<div class="auth"><div class="auth-card"><div class="lg"><div class="zlogo-w">${ZMARK('#006aff',30)}<span style="color:#006aff;font-weight:800;font-size:26px;letter-spacing:-.5px">Zillow</span></div></div>
+    <h2>Check your email</h2><p>Enter the 6-digit code we sent to<br><b style="color:#111">${esc(BETH.email)}</b></p>
+    <input class="mq-in" id="au-code" placeholder="Enter code" value="${esc(S.b.code)}" style="text-align:center;letter-spacing:6px;font-size:20px" autocomplete="off">
+    <button class="btn btn-primary ${ok?'pulse':''}" id="au-go" style="margin-top:16px" ${ok?'':'disabled'}>Continue</button>
+    <div style="text-align:center;margin-top:14px;font-size:14px"><a class="link">Resend code</a></div></div></div>`;
+}
+
+/* ---------- Web Inbox (ZIM on zillow.com) ---------- */
+function msgHTML(m) {
+  if (m.t === 'date') return `<div class="datechip">${m.text || 'Today'}</div>`;
+  if (m.t === 'conn') return `<div class="keep fade-in"><div class="kic">💬</div><div><b>Keep in touch</b>Say hello to your agent. Share homes, photos, thoughts, or questions, and keep the conversation going.</div></div>
+    <div class="sysline fade-in"><div class="ck sm">✓</div>You connected with ${AGENT.name} on ${new Date().toLocaleDateString('en-US')}</div>`;
+  if (m.t === 'sched') return S.call.booked ? `<div class="sysline fade-in"><div class="ck sm">✓</div>Call is scheduled with ${AGENT.name} for ${cap(callLabel())}. ${AGENT.first} will call you at ${esc(S.form.phone || DEMO.phone)}.</div>` : '';
+  if (m.t === 'sys') return `<div class="sysline fade-in">${m.ck?'<div class="ck">✓</div>':''}${m.text}</div>`;
+  if (m.t === 'zhl') return `<div class="zhl fade-in"><div class="dl">$</div><div><b>Buying your next home too?</b>See what you can afford with a budget estimate powered by Zillow Home Loans. <a href="#">Get pre-qualified</a></div></div>`;
+  if (m.t === 'match') return matchRO();
+  if (m.t === 'agent') return agentRO();
+  if (m.t === 'ro') return schedRO(m);
+  if (m.who === 'beth' && m.req) return `<div class="m fade-in"><div class="aav bav">${BETH.initials}</div><div><div class="who">${esc(BETH.name)}<small>${m.time||''}</small></div><div class="txt">${esc(m.text)}</div></div></div>`;
+  if (m.who === 'beth') return `<div class="m me fade-in"><div><div class="bub">${esc(m.text)}</div>${m.read?'<div class="read">Read</div>':''}</div></div>`;
+  if (m.who === 'zc') return `<div class="m fade-in"><div class="zav">${ZMARK('#fff')}</div><div><div class="who">Zillow coordinator<small>${m.time||''}</small></div><div class="txt">${m.text}</div></div></div>`;
+  return `<div class="m agent fade-in"><div class="aav">${AGENT.initials}</div><div style="max-width:78%"><div class="who">${AGENT.name}<small>${m.time||''}</small></div><div class="bub">${esc(m.text)}</div></div></div>`;
+}
+function matchRO() {
+  if (!S.matched) {
+    const notified = S.connSent || !!S.mode;
+    return `<div class="ro fade-in"><div class="ro-hd"><div class="ro-ico">🔎</div>Finding your agent</div>
+      <div class="match-searching"><div class="match-row"><div class="radar">${ZMARK('#006aff',22)}</div>
+        <div class="match-txt"><b>Matching you now…</b><span>Looking for a Zillow partner agent who sells homes near ${esc(street())}.</span></div></div>
+        <div class="match-steps">
+          <div><span class="s-ok">✓</span>Request received</div>
+          <div>${notified?'<span class="s-ok">✓</span>':'<span class="s-wait"></span>'}Finding partner agents who sell near you</div>
+          <div>${notified?'<span class="s-wait"></span>Waiting for an agent to accept':'<span style="width:14px"></span><span style="opacity:.5">Agent accepts your request</span>'}</div>
+        </div></div></div>`;
+  }
+  return `<div class="ro"><div class="ro-hd"><div class="ro-ico" style="background:var(--green)">✓</div><div><div class="k-ok">Matched</div>Found your partner agent</div></div><div style="height:6px"></div></div>`;
+}
+function agentRO() {
+  // Agent rich object in the coordinator thread: click anywhere to open the separate agent conversation
+  return `<div class="ro fade-in agent-ro" id="agent-ro" role="button" title="Go to your conversation with ${AGENT.first}">
+    <div class="ro-hd"><div class="ro-ico" style="background:var(--green)">✓</div><div><div class="k-ok">Your agent</div>Meet ${AGENT.name}</div></div>
+    <div class="matched-card"><div class="who"><div class="aav lg">${AGENT.initials}</div><div style="flex:1"><div class="nm">${AGENT.name}</div><div class="co">${AGENT.co} · Zillow partner agent</div><div class="rt"><b>${AGENT.rating}</b> <span style="color:var(--blue)">★</span> ${AGENT.reviews} reviews</div></div><span style="font-size:22px;color:var(--ink-3)">›</span></div>
+    <div class="facts"><span>🏠 ${AGENT.sold} homes sold near you</span><span>✨ Offers Showcase</span></div>
+    <button class="btn btn-primary ${S.b.conv === 'zc' && !S.agent.some(m => m.who === 'beth' && !m.req) ? 'pulse' : ''}" style="padding:10px;font-size:14px">Go to conversation with ${AGENT.first}</button></div></div>`;
+}
+function schedRO(m) {
+  if (S.mode === 'call' && S.call.booked) {
+    return `<div class="ro fade-in"><div class="ro-hd"><div class="ro-ico">${CAL}</div>Call scheduled</div>
+      <div class="ro-done"><div class="ck">✓</div><div>${cap(callLabel())}<div class="sm">${S.matched ? AGENT.first : 'Your agent'} will call you at ${esc(S.form.phone || DEMO.phone)}</div></div></div></div>`;
+  }
+  if (m.where !== 'zc') return '';
+  if (S.mode === 'msg') return `<div class="ro fade-in"><div class="ro-hd"><div class="ro-ico">💬</div>Message only</div>
+      <div class="ro-done"><div class="ck">✓</div><div>Your agent will message you<div class="sm">In your conversation with them, once matched</div></div></div></div>`;
+  if (S.mode === 'none') return `<div class="ro fade-in" style="opacity:.6"><div class="ro-hd"><div class="ro-ico">${CAL}</div>Schedule a call</div>
+      <div class="ro-done"><div class="ck" style="background:#85858c">⏱</div><div>No selection made<div class="sm">Your agent will message you in your inbox</div></div></div></div>`;
+  const ds = dateOpts();
+  return `<div class="ro fade-in"><div class="ro-hd"><div class="ro-ico">${CAL}</div>How should your agent reach you?</div>
+    <div class="ro-lbl">Schedule a call</div>
+    <div class="dates">${ds.map(d => `<button class="dcard ${S.call.day===d.key?'on':''}" data-day="${d.key}"><b>${d.top}</b><span>${d.sub}</span></button>`).join('')}</div>
+    ${S.call.day === null ? `<div class="ro-hint">Select a date to see available times</div>` :
+      `<div class="ro-hint" style="padding-bottom:4px">Available times (PT)</div><div class="times">${TIMES.map(t => `<button class="tchip ${S.call.time===t?'on':''}" data-time="${t}">${t}</button>`).join('')}</div>`}
+    <div class="ro-ft" style="display:grid;gap:8px"><button class="btn btn-primary" id="ro-book" ${S.call.day!==null && S.call.time?'':'disabled'}>Schedule</button>
+      <button class="btn btn-outline" id="ro-msg" style="padding:9px;font-size:14px">💬 Message only</button></div></div>`;
+}
+function prevB(list) {
+  const m = [...list].reverse().find(x => x.t === 'msg'); if (!m) return 'Conversation started';
+  const t = m.text.replace(/<[^>]+>/g, '');
+  return m.who === 'beth' ? 'You: ' + t : t;
+}
+function inboxWeb() {
+  const c = S.b.conv;
+  const typing = S.typingB === c ? `<div class="m"><div class="${c==='zc'?'zav':'aav'}">${c==='zc'?ZMARK('#fff'):AGENT.initials}</div><div class="typing"><i></i><i></i><i></i></div></div>` : '';
+  const list = c === 'zc' ? S.zc : S.agent;
+  const hd = c === 'zc'
+    ? `<div class="zav">${ZMARK('#fff')}</div><div><div class="nm">Zillow coordinator</div><div class="sub">Selling · ${esc(street())}</div></div>`
+    : `<div class="aav">${AGENT.initials}</div><div><div class="nm">${AGENT.name}</div><div class="sub">Real estate agent · ${AGENT.co}</div></div><button class="link" style="margin-left:auto;margin-right:12px;font-size:14px">View profile</button>`;
+  return `<div class="wnav"><div class="me">${BETH.initials}</div></div>
+    <div class="wrail"><div class="on"></div>${S.unreadB ? '<div class="badge"></div>' : ''}</div>
+    <div class="wi"><div class="wi-list"><h1>Inbox</h1><div class="tabs"><span class="on">Selling</span><span>Buying</span><span>Renting</span></div>
+      <div style="flex:1;overflow:auto">
+      ${S.matched ? `<div class="wi-row ${c==='agent'?'sel':''} ${S.unreadB?'unread':''}" id="row-agent"><div class="aav lg">${AGENT.initials}</div><div class="meta"><div class="t">${AGENT.name}<small>Today</small></div><div class="r">Real estate agent · ${AGENT.co}</div><div class="pv">${esc(prevB(S.agent))}</div></div>${S.unreadB?'<div class="dot"></div>':''}</div>` : ''}
+      <div class="wi-row ${c==='zc'?'sel':''}" id="row-zc"><div class="zav lg">${ZMARK('#fff')}</div><div class="meta"><div class="t">Zillow coordinator<small>Today</small></div><div class="r">${esc(street())}</div><div class="pv">${esc(prevB(S.zc))}</div></div></div>
+      </div></div>
+      <div class="wi-pane"><div class="thd">${hd}</div>
+        <div class="msgs" data-scroll="b-${c}">${list.map(msgHTML).join('')}${typing}</div>
+        <div class="composer"><span style="font-size:20px;color:var(--ink-2)">🖼</span><input id="b-cmp" placeholder="Write a message ..." value="${esc(S.b.draft)}"><button class="send" id="b-send">${SEND}</button></div></div></div>`;
+}
+function modalHTML() {
+  if (S.b.sheet === 'meet') return `<div class="wmodal-bg"><div class="wmodal"><button class="x" id="sh-x">✕</button><div class="bd">
+    <div class="agent-card"><div class="aav xl" style="margin:0 auto">${AGENT.initials}</div><div class="nm">${AGENT.name}</div><div class="co">${AGENT.co} · Zillow partner agent</div><div class="rt"><b>${AGENT.rating}</b> <span style="color:var(--blue)">★</span> ${AGENT.reviews} reviews</div></div>
+    <h2>Meet the agent</h2><p class="lead">Check out ${AGENT.name}’s profile. They’re a real estate pro who can:</p>
+    <div class="benefit"><span>🏷</span>Price your home with local comps</div>
+    <div class="benefit"><span>✨</span>List it with Showcase: 3D tour and interactive floor plan</div>
+    <div class="benefit"><span>🤝</span>Negotiate offers on your behalf</div></div>
+    <div class="ft"><button class="link" id="sh-skip">Skip</button><button class="btn btn-primary pulse" id="sh-next">Next</button></div></div></div>`;
+  return `<div class="wmodal-bg"><div class="wmodal"><button class="x" id="sh-go2">✕</button><div class="bd">
+    <div class="mailbox"></div><h2>Start a conversation</h2>
+    <p class="lead">Now that you’ve been connected to an agent, you can message them right on Zillow.</p>
+</div>
+    <div class="ft"><span></span><button class="btn btn-primary pulse" id="sh-go">Go to messages</button></div></div></div>`;
+}
+
+function onB(id, fn, ev = 'click') { const el = elB.querySelector('#' + id); if (el) el['on' + ev] = fn; }
+function setStepForQ() { const qi = S.b.qi; S.step = qi === 0 ? 2 : qi < Q_CONTACT ? 3 : 4; }
+function qNext() {
+  if (!qOk(QP[S.b.qi])) return;
+  if (S.b.qi < QP.length - 1) { S.b.qi++; setStepForQ(); render(); return; }
+  S.b.screen = 'redirect'; S.step = 5; render(); later(enterZim, 1400);
+}
+function answerPage() { // demo helper from the rail
+  const p = QP[S.b.qi];
+  if (p.type === 'address') { S.form.address = ADDR; S.form.addrDraft = ADDR; }
+  if (p.type === 'radio' || p.type === 'cards' || p.type === 'checks') S.q[p.id] = p.demo;
+  if (p.type === 'exterior') S.facts.pool = 'No';
+  if (p.type === 'email') S.form.email = DEMO.email;
+  if (p.type === 'name') { S.form.first = DEMO.first; S.form.last = DEMO.last; }
+  if (p.type === 'phone') S.form.phone = DEMO.phone;
+}
+function fillQuestionnaire() { QP.forEach((p, i) => { const k = S.b.qi; S.b.qi = i; if (i < Q_CONTACT) answerPage(); S.b.qi = k; }); }
+function wireSebastian() {
+  const b = S.b;
+  onB('w-sell', () => { b.screen = 'sell'; S.step = 1; render(); });
+  const sc = elB.querySelector('#sellscroll'), hint = elB.querySelector('#w-hint');
+  if (sc && hint) { const upd = () => hint.classList.toggle('gone', sc.scrollTop > 520); sc.onscroll = upd; upd(); }
+  const toModule = () => sc && sc.scrollTo({ top: 760, behavior: 'smooth' });
+  onB('w-hint', toModule); onB('w-explore', toModule);
+  onB('w-gs', () => { b.screen = 'q'; b.qi = 0; S.step = 2; render(); });
+  onB('q-exit', () => { b.screen = 'sell'; S.step = 1; render(); });
+  onB('q-back', () => { if (b.qi > 0) { b.qi--; setStepForQ(); render(); } });
+  onB('q-next', qNext);
+  onB('q-addr', e => { S.form.addrDraft = e.target.value; S.form.address = ''; render(); }, 'input');
+  onB('q-addr', e => { if (e.key === 'Enter') { if (!S.form.address && S.form.addrDraft.length >= 3) { S.form.address = ADDR; S.form.addrDraft = ADDR; render(); } else qNext(); } }, 'keydown');
+  onB('q-sugg', () => { S.form.address = ADDR; S.form.addrDraft = ADDR; render(); });
+  elB.querySelectorAll('[data-qv]').forEach(x => x.onclick = () => { S.q[QP[b.qi].id] = x.dataset.qv; render(); });
+  elB.querySelectorAll('[data-qc]').forEach(x => x.onclick = () => {
+    const id = QP[b.qi].id, o = x.dataset.qc, none = 'None of these apply to my home';
+    let v = S.q[id] || [];
+    v = v.includes(o) ? v.filter(z => z !== o) : (o === none ? [none] : [...v.filter(z => z !== none), o]);
+    S.q[id] = v; render();
+  });
+  elB.querySelectorAll('[data-ud]').forEach(x => x.onclick = () => { const k = x.dataset.ud; S.facts[k] = Math.max(0, S.facts[k] + +x.dataset.d); render(); });
+  onB('f-homeType', e => { S.facts.homeType = e.target.value; }, 'change');
+  onB('f-pool', e => { S.facts.pool = e.target.value; render(); }, 'change');
+  onB('f-year', e => { S.facts.year = e.target.value; }, 'input');
+  onB('f-sqft', e => { S.facts.sqft = e.target.value; }, 'input');
+  const live = (id, key) => onB(id, e => { S.form[key] = e.target.value; const n = elB.querySelector('#q-next'); if (n) { const ok = qOk(QP[b.qi]); n.disabled = !ok; n.classList.toggle('pulse', ok); } }, 'input');
+  live('c-email', 'email'); live('c-first', 'first'); live('c-last', 'last'); live('c-phone', 'phone');
+  ['c-email','c-first','c-last','c-phone'].forEach(id => onB(id, e => { if (e.key === 'Enter') qNext(); }, 'keydown'));
+  onB('au-code', e => { b.code = e.target.value; const n = elB.querySelector('#au-go'); if (n) n.disabled = b.code.replace(/\D/g,'').length !== 6; }, 'input');
+  onB('au-go', () => { b.screen = 'redirect'; render(); later(enterZim, 1400); });
+
+  elB.querySelectorAll('[data-day]').forEach(x => x.onclick = () => { S.call.day = +x.dataset.day; S.call.time = null; render(); });
+  elB.querySelectorAll('[data-time]').forEach(x => x.onclick = () => { S.call.time = x.dataset.time; render(); });
+  onB('ro-book', bookCall);
+  onB('ro-msg', messageOnly);
+  onB('seb-answer', sebAnswer); onB('seb-decline', () => { S.pstn = null; S.b.snack = 'In production we’d retry Sebastian. For the demo, answer to continue.'; S.pstn = 'sebRinging'; render(); });
+  onB('seb-end', endPstn);
+  onB('agent-ro', () => openConv('agent'));
+  onB('m-profile', () => openConv('agent'));
+  onB('b-cmp', e => { b.draft = e.target.value; }, 'input');
+  const send = () => { const v = b.draft.trim(); if (!v) return; b.draft = ''; bethSend(v); };
+  onB('b-send', send); onB('b-cmp', e => { if (e.key === 'Enter') send(); }, 'keydown');
+  onB('row-agent', () => openConv('agent')); onB('row-zc', () => openConv('zc'));
+
+  const toStart = () => { b.sheet = null; render(); };
+  onB('sh-skip', toStart); onB('sh-next', toStart); onB('sh-x', toStart);
+  
+  const done = () => {
+    S.phoneSaved = true; b.sheet = null;
+    S.b.conv = 'agent'; S.unreadB = false; render();
+  };
+  onB('sh-go', done); onB('sh-go2', done);
+
+  onB('b-push', () => { const to = b.push.to; b.push = null; openConv(to || 'agent'); });
+  onB('c-decline', () => { S.callState = null; S.agent.push({ t: 'sys', text: '📞 Missed call from ' + AGENT.name, alan: '📞 Call · no answer' }); S.a.screen = 'profile'; render(); });
+  onB('c-accept', () => { S.callState = 'live'; S.callSecs = 0; render(); startCallTimer(); });
+  onB('c-end', endCall);
+}
+function openConv(w) { S.b.screen = 'inbox'; S.b.conv = w; S.b.sheet = null; if (w === 'agent') S.unreadB = false; if (S.b.push && S.b.push.to === w) S.b.push = null; render(); }
+function flashB(t) { S.b.snack = t; render(); later(() => { S.b.snack = null; render(); }, 2800); }
+const bethViewing = w => S.b.screen === 'inbox' && S.b.conv === w && !S.b.sheet;
+/* ================== ALAN (FUB) — mirrors shipped Connections in FUB ================== */
+const fmtMS = s => `${Math.floor(s/60)} : ${String(s%60).padStart(2,'0')}`;
+const zipOf = () => ((S.form.address || ADDR).match(/\b([A-Z]{2})\s+(\d{5})/) || [,'WA','98103']).slice(1).join(' ');
+const longDate = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+const shortDate = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const reqFor = () => { // "Requested for Fri, Dec 18 at 10:30 am"
+  const d = dateOpts().find(x => x.key === S.call.day); if (!d) return '';
+  const dt = new Date(); dt.setDate(dt.getDate() + d.key);
+  const dn = dt.toLocaleDateString('en-US', { weekday: 'short' }), mo = dt.toLocaleDateString('en-US', { month: 'short' });
+  return `Requested for ${dn}, ${mo} ${String(dt.getDate()).padStart(2,'0')} at ${S.call.time.toLowerCase()}`;
+};
+const endTime = t => { const [hm, ap] = t.split(' '); let [h, m] = hm.split(':').map(Number); m += 30; if (m >= 60) { m -= 60; h++; } return `${h}:${String(m).padStart(2,'0')} ${ap.toLowerCase()}`; };
+
+function renderAlan() {
+  const a = S.a; let h = '';
+  const scheme = a.screen === 'lock' ? 'lock' : ['claim','pstnclaim','profile'].includes(a.screen) ? 'fubdark' : 'fubwhite';
+  elA.className = 'screen ' + scheme;
+  if (a.screen === 'lock') h = lockScreen();
+  if (a.screen === 'claim') h = claimScreen();
+  if (a.screen === 'pstnclaim') h = pstnClaimScreen();
+  if (a.screen === 'thread') h = fubThread();
+  if (a.screen === 'profile') h = fubProfile();
+  let ov = '';
+  if (a.sheet === 'decline') ov += `<div class="dsheet-bg"><div class="dsheet"><div class="grab"></div><div class="hd"><h3>Not available?</h3><button class="x" id="a-dx">✕</button></div>
+      <p>We’ll try contacting another agent to help this seller. Declining won’t count against you.</p><button class="go" id="a-dgo">Decline</button></div></div>`;
+  if (S.callState === 'dialing' || S.callState === 'ringing') ov += `<div class="outgoing fade-in"><div class="av">${BETH.initials}</div><h2>${BETH.name}</h2><p>${S.callState === 'dialing' ? 'Calling…' : 'Ringing…'}</p><p style="font-size:13px;opacity:.6">${esc(S.form.phone || DEMO.phone)} · mobile</p>
+      <div class="callacts"><div><button class="decline" id="a-cancel">✕</button>Cancel</div></div></div>`;
+  if (S.callState === 'live') ov += `<div class="outgoing"><div class="av">${BETH.initials}</div><h2>${BETH.name}</h2><p>Mobile · <span class="ctime">${fmtT(S.callSecs)}</span></p>
+      <div class="callacts"><div><button class="decline" id="a-end">✕</button>End</div></div></div>`;
+  if (a.push && !a.push.lock && a.screen !== 'lock') ov += `<div class="lnote apush" id="a-push"><div class="ic fubic"></div><div style="flex:1"><div class="tt">${a.push.title}<small>now</small></div><div class="bb">${a.push.body}</div></div></div>`;
+  if (a.push && a.push.pstn) ov += `<div class="lnote apush persist" id="a-push" style="z-index:60"><div class="ic fubic"></div><div style="flex:1"><div class="tt">Zillow Connection<small>now</small></div><div class="bb">You have a new opportunity from Zillow. Tap to see the details.</div></div></div>`;
+  if (a.push && a.push.lock && a.screen !== 'lock') ov += `<div class="lnote apush persist" id="a-push"><div class="ic fubic"></div><div style="flex:1"><div class="tt">Zillow Connection<small>now</small></div><div class="bb">Connection request in ${zipOf()}. To claim this lead, review the details in the next 2 minutes.</div></div></div>`;
+  const onCallScreen = (S.pstn === 'alanRinging') || ((S.pstn === 'alanLive' || S.pstn === 'bridged') && a.screen !== 'pstnclaim');
+  if (S.pstn === 'alanRinging') ov += `<div class="outgoing fade-in"><p style="opacity:.7;margin:0 0 4px">Incoming call · mobile</p><h2>Zillow Connection</h2><p>(855) 672-9077</p>
+      <div class="callacts"><div><button class="decline" id="ap-decline">✕</button>Decline</div><div><button class="accept pulse" id="ap-accept">✓</button>Accept</div></div></div>`;
+  if ((S.pstn === 'alanLive' || S.pstn === 'bridged') && a.screen !== 'pstnclaim') {
+    const bridged = S.pstn === 'bridged';
+    ov += `<div class="outgoing">${bridged ? `<div class="av">${BETH.initials}</div><h2>${BETH.name}</h2>` : `<h2>Zillow Connection</h2>`}<p><span class="ptime">${fmtT(S.pstnSecs)}</span>${bridged ? ' · live with seller' : ''}</p>
+      ${bridged ? '' : `<p class="whisper">🔊 “You have a new opportunity from Zillow, tap to see the details.”</p>`}
+      ${bridged ? '' : `<div class="keypad">${['1','2','3','4','5','6','7','8','9','*','0','#'].map(k => `<button data-key="${k}" class="${k==='1' && S.alanSawDetails ? 'pulse' : ''}">${k}</button>`).join('')}</div>`}
+      <div class="callacts" style="bottom:40px"><div><button class="decline" id="ap-end">✕</button>End</div></div></div>`;
+  }
+  if (a.snack) ov += `<div class="snack">${a.snack}</div>`;
+  const darkSB = ['lock','claim','pstnclaim','profile'].includes(a.screen) || ['dialing','ringing','live'].includes(S.callState) || onCallScreen;
+  paint(elA, SB(darkSB) + `<div class="body">${h}</div>` + ov + `<div class="homebar ${a.screen === 'lock' || S.callState || onCallScreen ? 'light' : ''}"></div>`);
+  wireAlan();
+}
+
+function lockScreen() {
+  const p = S.a.push && S.a.push.lock;
+  return `<div class="lock-wrap"><div class="lock-date">${longDate()}</div><div class="lock-time">9:41</div>
+    ${p ? `<div class="lnote persist" id="a-lockpush"><div class="ic fubic"></div><div style="flex:1"><div class="tt">Zillow Connection<small>now</small></div><div class="bb">Connection request in ${zipOf()}. To claim this lead, review the details in the next 2 minutes.</div></div></div>
+      <div class="lnote" id="a-locksms"><div class="ic sms">💬</div><div style="flex:1"><div class="tt">FOLLOW UP BOSS<small>now</small></div><div class="bb">Zillow Connection request in ${zipOf()}. To claim this lead, review the details in the next 2 minutes. <a>https://fub.app/connect</a></div></div></div>`
+      : `<div class="lock-empty">No new notifications</div>`}
+    <div class="lock-hint">${p ? 'Tap the notification to review' : ''}</div></div>`;
+}
+
+function pstnClaimScreen() {
+  // PSTN Seller (Live Connect with Mobile, seller variant): live-call header, no claim timer, no contact-method block, numpad claim
+  return `<div class="fc"><div class="callbar" id="ap-back">📞 Touch to return to call · <span class="ptime">${fmtT(S.pstnSecs)}</span></div>
+    <div class="fc-hd" style="display:grid;grid-template-columns:30px 1fr 30px;padding:8px 12px 12px"><span></span><div>Zillow Connection<div style="font-size:12px;font-weight:400;opacity:.8"><span class="ptime">${fmtT(S.pstnSecs)}</span></div></div><span id="ap-x" style="cursor:pointer">✕</span></div>
+    <div class="fc-scroll">
+      <div class="fc-card"><h3>Lead overview</h3>
+        <div class="lo-name"><span class="ini">${BETH.initials}</span>${esc(BETH.name)}</div>
+        <span class="chip-g chip-seller">🏷 Seller connection</span>
+        <div class="lo-row">⏱ Timeline to sell: ${esc(timeline())}</div>
+        <h4>Request details</h4>
+        <div class="rd"><span>💬</span><div>${esc(REQ_MSG)}<a class="see">See more</a></div></div>
+        <div class="rd"><span>📝</span><div>Seller questionnaire: ${homeSummary()}. No contact preference selected in Zillow Messages.<a class="see">See more</a></div></div>
+      </div>
+      <div class="fc-card"><h3>Property information</h3><span class="badge-g">Seller Inquiry</span>
+        <div class="pcard"><div class="noimg">No property<br>image</div><div class="meta"><span class="off">Off market</span><b>$1,085,000 <small>Zestimate</small></b>${HOMETYPE[S.facts.homeType]}<br>${esc(S.form.address || ADDR)}</div></div>
+        <div style="margin-top:10px;font-size:13.5px"><a>View seller form ›</a></div>
+      </div>
+      <div class="ingress" style="font-size:13px;color:#2b333b;padding:14px 22px 24px">Follow the call instructions to claim and connect with the lead.</div>
+    </div></div>`;
+}
+function claimScreen() {
+  const booked = S.call.booked, low = S.a.claimLeft <= 30;
+  return `<div class="fc"><div class="fc-hd">Zillow Connection</div>
+    <div class="fc-timer ${low?'low':''}">Time left to claim: <span class="ctimer">${fmtMS(S.a.claimLeft)}</span></div>
+    <div class="fc-scroll">
+      <div class="fc-card"><h3>Lead overview</h3>
+        <div class="lo-name"><span class="ini">${BETH.initials}</span>${BETH.name}</div>
+        <span class="chip-g chip-seller">🏷 Seller connection</span>
+        <div class="lo-row">⏱ Timeline to sell: ${esc(timeline())}</div>
+        <h4>Contact method &amp; timing</h4>
+        ${booked ? `<span class="cm-chip">📞 Phone call</span><div class="lo-row">📅 ${reqFor()}</div>`
+                 : `<span class="cm-chip">💬 Zillow messages</span><div class="lo-row">📅 Immediately</div>`}
+        <h4>Request details</h4>
+        <div class="rd"><span>💬</span><div>${esc(REQ_MSG)}<a class="see">See more</a></div></div>
+        <div class="rd"><span>📝</span><div>Seller questionnaire: ${homeSummary()}.<a class="see">See more</a></div></div>
+      </div>
+      <div class="fc-card"><h3>Property information</h3><span class="badge-g">Seller Inquiry</span>
+        <div class="pcard"><div class="noimg">No property<br>image</div><div class="meta"><span class="off">Off market</span><b>$1,085,000 <small>Zestimate</small></b>${S.facts.bedrooms} bd · ${S.facts.bathroomsFull + S.facts.bathroomsThreeQuarters} ba · ${Number(S.facts.sqft).toLocaleString()} sqft<br>${esc(S.form.address || ADDR)}</div><span style="color:#6b747c">⋯</span></div>
+        <div style="margin-top:10px;font-size:13.5px"><a>View seller form ›</a></div>
+      </div>
+      <div class="ingress">${booked ? 'You’ll be redirected to Zillow Messaging, and the appointment will be added to your FUB calendar' : 'You’ll be directed to Zillow Messaging to contact the lead.'}</div>
+    </div>
+    <div class="fc-ft"><button class="dec" id="a-decline">Decline</button><button class="clm pulse" id="a-claim">Claim</button></div></div>`;
+}
+
+function fubThread() {
+  const tall = S.a.draft.length > 60;
+  return `<div class="ft-hd"><button id="a-tback">‹</button><div class="c" id="a-tprof"><span class="ini">${BETH.initials}</span>${BETH.name}</div><button style="font-size:18px;color:#6b747c">⋯</button></div>
+    <div class="ft-sub">Zillow Messages</div>
+    <div class="ft-msgs" data-scroll="a-thread">${S.agent.map(m => {
+      if (m.t === 'date') return `<div class="ft-day">Today ${m.time || ''}</div>`;
+      if (m.t === 'conn') return `<div class="ft-sys">Connected with ${BETH.name} on ${shortDate()}.</div>`;
+      if (m.t === 'sched') return S.call.booked ? `<div class="ft-sys">📅 Zillow scheduled call · ${cap(callLabel())}</div>` : '';
+      if (m.t === 'sys') return `<div class="ft-sys">${m.alan || m.text}</div>`;
+      if (m.t !== 'msg') return '';
+      if (m.who === 'agent') return `<div class="ft-out fade-in"><div class="b">${esc(m.text)}</div><div class="m">${m.read ? 'Read' : 'Delivered'} · ${m.time || ''}</div></div>`;
+      return `<div class="ft-in fade-in"><span class="ini">${BETH.initials}</span><div><div class="lbl">${BETH.name}</div><div class="b">${m.req ? `${esc(m.text)} <u>${esc(S.form.address || ADDR)}</u>` : esc(m.text)}</div></div></div>`;
+    }).join('')}</div>
+    <div class="ft-comp"><span class="plus">+</span><textarea id="a-cmp" class="${tall?'tall':''}" placeholder="Write a message…">${esc(S.a.draft)}</textarea><button class="send" id="a-send">↑</button></div>`;
+}
+
+function fubProfile() {
+  const tab = S.a.tab || 'info';
+  const last = [...S.agent].reverse().find(m => m.t === 'msg' && !m.req);
+  const phone = S.form.phone || DEMO.phone;
+  const info = `
+    <div class="smart"><div><b>✨ Smart Summary</b><small>No Summary is available at this time</small></div><span>›</span></div>
+    <div class="fp-t">Recent messages</div>
+    <div class="fp-s"><div class="fp-li" id="a-p-thread" style="cursor:pointer"><div class="zav">${ZMARK('#fff')}</div><div class="meta"><b style="font-size:13.5px">${BETH.name}, ${AGENT.name}, Zillow</b><small>${last ? esc(last.text) : esc(REQ_MSG)}</small></div><small style="width:auto">now</small></div></div>
+    <div class="fp-t">Phone numbers</div>
+    <div class="fp-s"><div class="fp-li"><div class="meta">${esc(phone)}<small>Mobile · from Zillow seller form</small></div>
+      <button class="fp-ic msg" id="a-p-msg" title="Zillow message">💬</button><button class="fp-ic ph" title="Call">📞</button></div></div>
+    <div class="fp-t">Emails</div>
+    <div class="fp-s"><div class="fp-li"><div class="meta">${BETH.email}</div><button class="fp-ic" style="background:#79b8e6">✉</button></div></div>
+    <div class="fp-t">Details</div>
+    <div class="fp-s"><div class="fp-li"><div class="meta">Assigned to<small>${AGENT.name}</small></div></div><div class="fp-li"><div class="meta">Stage<small>${last ? 'Attempted contact' : 'New'}</small></div></div><div class="fp-li"><div class="meta">Source<small>Zillow · Seller Inquiry</small></div></div><div class="fp-li"><div class="meta">Tags<small>Zillow Seller · ${S.mode === 'call' ? 'Zillow Scheduled Call' : 'Zillow Text-Only'}</small></div></div></div>
+    <div style="height:14px"></div>`;
+  const cal = `<div class="fp-li" style="background:#fff;color:#2f7fd6">＋ Add Appointment or Task</div>
+    ${S.call.booked ? `<div class="fp-t">${cap(callLabel()).split(' at ')[0]}</div><div class="cal-row"><span class="bar"></span><div>Zillow scheduled call with Seller Sebastian<br><small style="color:#6b747c">${S.call.time.toLowerCase()} – ${endTime(S.call.time)}</small></div></div>` : `<div class="fp-li" style="background:#fff;color:#6b747c">No appointments yet</div>`}`;
+  return `<div class="fp-hd"><div class="nav"><span id="a-pback">‹</span><span>Edit</span></div>
+      <div class="who"><span class="ini lg">${BETH.initials}</span><div><b>${BETH.name}</b><span>${last ? 'Last communication just now' : 'No communication yet'}</span></div></div>
+      <div class="fp-tabs">${['info','comms','notes','calendar'].map(t => `<span data-tab="${t}" class="${tab===t?'on':''}">${cap(t)}</span>`).join('')}</div></div>
+    <div class="fp-bd">${tab === 'calendar' ? cal : info}</div>`;
+}
+
+function onA(id, fn, ev = 'click') { const el = elA.querySelector('#' + id); if (el) el['on' + ev] = fn; }
+function wireAlan() {
+  const a = S.a;
+  const openClaim = () => { a.push = null; a.screen = 'claim'; startClaimTimer(); render(); };
+  onA('a-lockpush', openClaim); onA('a-locksms', openClaim);
+  onA('a-push', () => { const p = a.push; a.push = null; if (p.pstn) { a.screen = 'pstnclaim'; S.alanSawDetails = true; render(); } else if (p.lock) openClaim(); else { a.screen = 'thread'; S.unreadA = false; render(); } });
+  onA('a-claim', claim);
+  onA('ap-accept', () => { S.pstn = 'alanLive'; S.a.push = { pstn: true }; render(); });
+  onA('ap-decline', () => { S.pstn = null; S.a.snack = 'Declined. In production the call rolls to the next agent. For the demo, it rings again.'; render(); setTimeout(() => { S.a.snack = null; if (S.mode === 'none' && !S.matched) { S.pstn = 'alanRinging'; } render(); }, 2600); });
+  onA('ap-back', () => { S.a.screen = 'lock'; render(); });
+  onA('ap-x', () => { S.a.screen = 'lock'; render(); });
+  onA('ap-end', endPstn);
+  elA.querySelectorAll('[data-key]').forEach(k => k.onclick = () => { if (k.dataset.key === '1' && S.pstn === 'alanLive') claimPstn(); });
+  onA('a-decline', () => { a.sheet = 'decline'; render(); });
+  onA('a-dx', () => { a.sheet = null; render(); });
+  onA('a-dgo', () => { a.sheet = null; a.screen = 'lock'; stopClaimTimer(); a.snack = 'Declined. In production Sebastian routes to the next agent. For the demo, the connection comes back.'; render();
+    setTimeout(() => { a.snack = null; a.push = { lock: true }; render(); }, 2800); });
+  onA('a-tback', () => { a.screen = 'profile'; render(); });
+  onA('a-tprof', () => { a.screen = 'profile'; render(); });
+  onA('a-pback', () => { a.screen = 'thread'; render(); });
+  onA('a-p-thread', () => { a.screen = 'thread'; S.unreadA = false; render(); });
+  onA('a-p-msg', () => { a.screen = 'thread'; render(); });
+  elA.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => { a.tab = t.dataset.tab; render(); });
+  onA('a-cmp', e => { a.draft = e.target.value; e.target.classList.toggle('tall', a.draft.length > 60); }, 'input');
+  const send = () => { const v = a.draft.trim(); if (!v) return; a.draft = ''; alanSend(v); };
+  onA('a-send', send); onA('a-cmp', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }, 'keydown');
+  onA('a-cancel', () => { S.callState = null; S.agent.push({ t: 'sys', text: '📞 Missed call from ' + AGENT.name, alan: '📞 Call · no answer' }); render(); });
+  onA('a-end', endCall);
+}
+function startClaimTimer() {
+  stopClaimTimer(); S.a.claimLeft = 300;
+  S.a.claimIv = setInterval(() => {
+    if (S.matched || S.a.screen !== 'claim') return;
+    S.a.claimLeft = Math.max(0, S.a.claimLeft - 1);
+    elA.querySelectorAll('.ctimer').forEach(n => n.textContent = fmtMS(S.a.claimLeft));
+    const t = elA.querySelector('.fc-timer'); if (t) t.classList.toggle('low', S.a.claimLeft <= 30);
+    if (S.a.claimLeft === 0) { S.a.claimLeft = 300; S.a.snack = 'Time expired. In production Sebastian routes to the next agent. Timer reset for the demo.'; render(); setTimeout(() => { S.a.snack = null; render(); }, 3000); }
+  }, 1000);
+  S.intervals.push(S.a.claimIv);
+}
+function stopClaimTimer() { if (S.a.claimIv) clearInterval(S.a.claimIv); S.a.claimIv = null; }
+
+
+const HOMETYPE = { SINGLE_FAMILY: 'Single Family', TOWNHOUSE: 'Townhouse', APARTMENT: 'Apartment', CONDO: 'Condo', MULTI_FAMILY: 'Multi-Family', MANUFACTURED: 'Mobile Home' };
+function homeSummary() {
+  const f = S.facts, q = S.q;
+  const cond = q['home-quality-kitchen'] ? `kitchen ${q['home-quality-kitchen'].toLowerCase()}` : 'condition not provided';
+  return `${HOMETYPE[f.homeType]} · ${f.bedrooms} bd · ${f.bathroomsFull + f.bathroomsThreeQuarters} ba · ${Number(f.sqft).toLocaleString()} sqft · built ${f.year} · ${cond}`;
+}
+
+/* ================== Flow logic ================== */
+function zcSay(text, typingMs = 1900, after) {
+  S.typingB = 'zc'; render();
+  later(() => {
+    S.typingB = null; S.zc.push({ t: 'msg', who: 'zc', text, time: nowTime() });
+    if (!bethViewing('zc')) S.b.push = { title: 'Zillow coordinator', body: text.replace(/<[^>]+>/g,'').slice(0, 90) + '…', to: 'zc' };
+    render(); after && after();
+  }, typingMs);
+}
+const ZC_HELLO = () => `Hi ${BETH.first}! Thanks for telling us about ${street()}. How would you like your partner agent to reach you? Schedule a call or choose message only.`;
+const ZC_BOOKED = () => `You’re all set for ${callLabel()}. We’re matching you with an agent now. They’ll call you at your scheduled time.`;
+const ZC_MSGONLY = () => `Got it. We’re matching you with an agent now. They’ll reach out in your Zillow inbox.`;
+const ZC_TIMEOUT = () => `We didn’t hear from you, so we’ll have your agent message you in your Zillow inbox. We’re matching you with an agent now.`;
+function enterZim() {
+  S.b.screen = 'inbox'; S.b.conv = 'zc'; S.step = 6;
+  S.zc = [{ t: 'date', text: 'Today' }, { t: 'sys', ck: true, text: 'You are now connected with your Zillow coordinator. Some conversations are supported by AI to help us respond faster.' }];
+  render();
+  later(() => zcSay(ZC_HELLO(), 2000, () => {
+    later(() => { S.zc.push({ t: 'ro', where: 'zc' }); startRoTimer(); render(); }, 600);
+  }), 700);
+}
+// After Sebastian's choice (or the RO timing out): show matching, then deliver to the agent
+function startMatching(then) {
+  later(then, 1800);
+}
+function introText() {
+  return S.call.booked
+    ? `Hi ${BETH.first}, this is Alan with Star Properties. Thanks for reaching out about selling ${street()}! Looking forward to our call ${callLabel()}. Let me know if you have any questions beforehand!`
+    : `Hi ${BETH.first}, this is Alan with Star Properties. Thanks for reaching out about selling ${street()}! Happy to set up a quick call whenever works for you. Let me know if you have any questions in the meantime!`;
+}
+function sendConnection() {
+  if (S.connSent) return;
+  S.connSent = true; S.step = Math.max(S.step, 7);
+  S.a.push = { lock: true };
+  render();
+}
+function startRoTimer() {
+  stopRoTimer(); S.roLeft = 15;
+  S.roIv = setInterval(() => {
+    if (S.mode) return stopRoTimer();
+    S.roLeft = Math.max(0, S.roLeft - 1);
+    const n = document.getElementById('ro-left'); if (n) n.textContent = fmtT(S.roLeft);
+    if (S.roLeft === 0) roTimeout();
+  }, 1000);
+  S.intervals.push(S.roIv);
+}
+function stopRoTimer() { if (S.roIv) clearInterval(S.roIv); S.roIv = null; }
+function bookCall() {
+  if (S.mode) return;
+  S.mode = 'call'; stopRoTimer(); S.call.booked = true; render();
+  later(() => zcSay(ZC_BOOKED(), 1600, () => startMatching(sendConnection)), 500);
+}
+function messageOnly() {
+  if (S.mode) return;
+  S.mode = 'msg'; stopRoTimer(); render();
+  later(() => zcSay(ZC_MSGONLY(), 1500, () => startMatching(sendConnection)), 400);
+}
+function roTimeout() {
+  if (S.mode) return;
+  S.mode = 'none'; stopRoTimer(); render();
+  later(() => zcSay(ZC_TIMEOUT(), 1600, () => startMatching(sendConnection)), 300);
+}
+/* Scenario 3: standard seller connection = PSTN Seller live transfer */
+function startPstn() {
+  S.pstn = 'sebRinging'; S.step = Math.max(S.step, 7); S.b.push = null; render();
+}
+function pstnTimer() {
+  if (S.pstnIv) return;
+  S.pstnIv = setInterval(() => { S.pstnSecs++; document.querySelectorAll('.ptime').forEach(n => n.textContent = fmtT(S.pstnSecs)); }, 1000);
+  S.intervals.push(S.pstnIv);
+}
+function sebAnswer() {
+  S.pstn = 'sebHold'; S.pstnSecs = 0; pstnTimer(); render();
+  later(() => { if (S.pstn === 'sebHold') { S.pstn = 'alanRinging'; S.connSent = true; render(); } }, 1800);
+}
+function claimPstn() {
+  S.pstn = 'bridged'; S.matched = true; S.introShown = true; S.step = 8; S.a.push = null; S.a.screen = 'lock';
+  S.agent = [{ t: 'date', time: nowTime() }, { t: 'conn' }, { t: 'msg', who: 'beth', req: true, time: nowTime(), text: REQ_MSG }];
+  render();
+  later(() => zcSay(`You’re connected with <b>${AGENT.name}</b> from ${AGENT.co}, a Zillow partner agent, on your phone now. Message ${AGENT.first} anytime after the call.`, 1500, () => later(() => { S.zc.push({ t: 'agent' }); render(); }, 500)), 800);
+}
+function endPstn() {
+  if (!S.pstn) return;
+  const mins = Math.max(1, Math.round(S.pstnSecs / 60)), bridged = S.pstn === 'bridged';
+  if (S.pstnIv) { clearInterval(S.pstnIv); S.pstnIv = null; }
+  S.pstn = null;
+  if (!bridged) { S.a.snack = 'Call ended before claiming. In production it rolls to the next agent. Use the rail to retry.'; S.a.screen = 'lock'; render(); return; }
+  S.agent.push({ t: 'sys', text: `📞 Phone call with ${AGENT.first} · ${mins} min`, alan: `📞 Zillow live transfer with ${BETH.first} · ${mins} min` });
+  S.phoneSaved = true; S.shareNum = true;           // live transfer: Alan has Sebastian's number in FUB
+  S.a.screen = 'profile'; S.step = Math.max(S.step, 9); S.unreadB = true;
+  render();
+}
+function claim() {
+  stopClaimTimer();
+  S.matched = true; S.a.push = null; S.step = 8;
+  S.agent = [{ t: 'date', time: nowTime() }, { t: 'conn' }, { t: 'sched' }, { t: 'msg', who: 'beth', req: true, time: nowTime(), text: REQ_MSG }];
+  S.a.screen = 'thread';
+  S.a.draft = S.call.booked ? introText() : '';
+  render();
+  later(() => zcSay(`Good news, ${BETH.first}! We matched you with <b>${AGENT.name}</b> from ${AGENT.co}, a Zillow partner agent. ${AGENT.first} has sold ${AGENT.sold} homes near ${street()}. Tap below to go to your conversation with ${AGENT.first}.`, 1800, () => later(() => { S.zc.push({ t: 'agent' }); render(); }, 500)), 900);
+}
+function alanSend(text) {
+  S.agent.push({ t: 'msg', who: 'agent', text, time: nowTime() });
+  if (S.step < 9) S.step = 9;
+  if (bethViewing('agent')) { later(() => { const m = S.agent[S.agent.length - 1]; m.read = true; render(); }, 1500); }
+  else { S.unreadB = true; S.b.push = { title: AGENT.name, body: esc(text.slice(0, 90)) + (text.length > 90 ? '…' : ''), to: 'agent' }; }
+  render();
+}
+function bethSend(text) {
+  const inZc = S.b.conv === 'zc', list = inZc ? S.zc : S.agent;
+  list.push({ t: 'msg', who: 'beth', text, time: nowTime() });
+  S.agent.forEach(m => { if (m.who === 'agent') m.read = true; });
+  if (inZc) { render(); later(() => zcSay(S.matched ? `Thanks! ${AGENT.first} is your agent now. You can message him directly in your inbox.` : 'Thanks! I’ve passed that along. Your agent will see it as soon as you’re matched.', 1800), 600); return; }
+  if (S.a.screen !== 'thread') { S.unreadA = true; S.a.push = { title: `${BETH.name} · Zillow Messages`, body: esc(text.slice(0, 90)) }; }
+  render();
+}
+function placeCall() {
+  if (S.callState) return;
+  S.callState = 'dialing'; S.step = 10; render();
+  later(() => { if (S.callState === 'dialing') { S.callState = 'ringing'; S.b.push = null; render(); } }, 1500);
+}
+function startCallTimer() {
+  const iv = setInterval(() => {
+    if (S.callState !== 'live') return clearInterval(iv);
+    S.callSecs++; document.querySelectorAll('.ctime').forEach(n => n.textContent = fmtT(S.callSecs));
+  }, 1000);
+  S.intervals.push(iv);
+}
+function endCall() {
+  const mins = Math.max(1, Math.round(S.callSecs / 60));
+  S.callState = null; S.agent.push({ t: 'sys', text: `📞 Phone call with ${AGENT.first} · ${mins} min`, alan: `📞 Call with ${BETH.first} · ${mins} min` });
+  S.a.screen = 'profile'; render();
+}
+
+/* ================== Rail ================== */
+function focusDevice() {
+  const b = S.b, a = S.a;
+  if (S.callState === 'ringing') return { who: 'b', msg: 'Alan is calling <b>Sebastian’s phone</b>. <b>Accept</b> the call (bottom right of the browser).' };
+  if (S.callState === 'live') return { who: 'b', msg: 'On the call. End it from either device.' };
+  if (S.callState === 'dialing') return { who: 'a', msg: 'Alan is calling Sebastian’s phone…' };
+  if (S.pstn === 'sebRinging') return { who: 'b', msg: 'Standard live transfer: Zillow calls <b>Sebastian’s phone</b> first. <b>Accept</b> the call (bottom right of the browser).' };
+  if (S.pstn === 'sebHold') return { who: 'b', msg: 'Sebastian is on hold while Zillow rings a partner agent…' };
+  if (S.pstn === 'alanRinging') return { who: 'a', msg: 'Alan’s phone is ringing: a regular PSTN call from Zillow. <b>Accept</b> it.' };
+  if (S.pstn === 'alanLive' && S.a.screen === 'pstnclaim') return { who: 'a', msg: 'This is the <b>live-call Zillow Connection screen</b> (PSTN Seller): elapsed call timer, no claim countdown, no contact-method block. Tap the green <b>return to call</b> bar, then press <b>1</b> to claim.' };
+  if (S.pstn === 'alanLive') return { who: 'a', msg: S.alanSawDetails ? 'Press <b>1</b> on the keypad to claim and connect with Sebastian.' : 'Alan hears the whisper. Tap the <b>Zillow Connection</b> push to see the details (or press <b>1</b> to claim right away).' };
+  if (S.pstn === 'bridged') return { who: 'a', msg: 'Alan and Sebastian are live on the phone. The lead is now in FUB. <b>End</b> the call from either device.' };
+  if (b.screen === 'home') return { who: 'b', msg: 'Click <b>Sell</b> in the zillow.com top nav.' };
+  if (b.screen === 'sell') return { who: 'b', msg: 'Scroll down to <b>Sell with a Zillow partner agent</b> and click <b>Get started</b>.' };
+  if (b.screen === 'q') {
+    const p = QP[b.qi];
+    const n = b.qi < Q_CONTACT ? `Questionnaire page ${b.qi + 1} of ${Q_CONTACT}` : `Contact info ${b.qi - Q_CONTACT + 1} of 3`;
+    const ask = p.type === 'address' ? 'Type an address and pick the suggestion, then <b>Next</b>.' : 'Answer, then click <b>Next</b>.';
+    return { who: 'b', msg: `${n}: <i>${p.id}</i>. ${ask}<button class="rbtn" id="rail-ans">Answer this page for me</button>${b.qi < Q_CONTACT ? `<button class="rbtn ghost" id="rail-skipq">Fill the questionnaire and jump to contact info</button>` : ''}` };
+  }
+  if (b.screen === 'auth') return { who: 'b', msg: `Enter any 6-digit code, then <b>Continue</b>.<button class="rbtn" id="rail-code">Enter code for me</button>` };
+  if (b.screen === 'redirect') return { who: 'b', msg: 'Redirecting Sebastian to their <b>Zillow Inbox</b>…' };
+  if (!S.mode) {
+    const ro = S.zc.some(m => m.t === 'ro');
+    if (!ro) return { who: 'b', msg: 'The Zillow coordinator is greeting Sebastian…' };
+    return { who: 'b', msg: `Sebastian picks how the agent reaches them in the <b>Call Scheduler RO</b>:<br>1. <b>Schedule a call</b> (pick a date, a time, then Schedule)<br>2. <b>Message only</b><br>3. Do nothing. The RO times out in <b id="ro-left">${fmtT(S.roLeft)}</b> (3:00 in production) and defaults to <b>message only</b>.<button class="rbtn ghost" id="rail-timeout">Simulate: Sebastian does nothing (time out now)</button>` };
+  }
+  if (!S.connSent) return { who: 'b', msg: S.mode === 'none' ? 'The RO timed out. The coordinator tells Sebastian their agent will message them in their inbox (defaults to message only)…' : 'The coordinator confirms Sebastian’s choice. The connection goes to an agent next…' };
+  const tip = '';
+  if (!S.matched) {
+    if (a.sheet === 'decline') return { who: 'a', msg: 'The real “Not available?” sheet. Decline routes Sebastian onward; close it to go back.' };
+    if (a.screen === 'claim') return { who: 'a', msg: `Alan is reviewing the <b>Zillow Connection</b> claim screen. Tap <b>Claim</b> within 5 minutes.${tip}` };
+    return { who: 'a', msg: `A <b>Zillow Connection</b> push and SMS just hit Alan’s lock screen. He has 2 minutes to open it. Tap the notification.${tip}` };
+  }
+  if (b.sheet === 'meet') return { who: 'b', msg: 'Sebastian sees who they were matched with. Click <b>Next</b> (or Skip).' };
+  if (b.sheet === 'start') return { who: 'b', msg: 'Click <b>Go to messages</b> to open the thread with Alan.' };
+  if (!S.agent.some(m => m.who === 'agent')) return { who: 'a', msg: S.a.draft
+      ? 'Claim dropped Alan into the Zillow Messages thread with the <b>pre-filled Scheduled Call intro</b>. Edit it if you like, then tap <b>↑</b> to send.'
+      : `Claim dropped Alan into the Zillow Messages thread. Text-Only has no pre-filled intro, so Alan writes his own.<button class="rbtn" id="rail-intro">Type Alan’s intro for me</button>` };
+  if (S.unreadB || (b.push && b.push.to === 'agent')) return { who: 'b', msg: 'Sebastian got Alan’s message. Open it (notification or inbox row) and reply.' };
+  if (S.unreadA || a.push) return { who: 'a', msg: 'Sebastian replied. Open the push on Alan’s phone.' };
+  return { who: 'b', msg: 'Sebastian and Alan are connected in Zillow Messages. Keep the conversation going from either side, or pick another scenario above.' };
+}
+function renderRail() {
+  const f = focusDevice();
+  document.getElementById('dev-b').classList.toggle('focus', f.who === 'b');
+  document.getElementById('dev-a').classList.toggle('focus', f.who === 'a');
+  const m = curMode();
+  document.getElementById('scen').innerHTML = `<div class="scen-lbl">Demo scenario · Sebastian’s choice in the RO</div><div class="scen">
+    <button data-scen="call" class="${m==='call'?'on':''}"><b>1 · Schedules</b>a call</button>
+    <button data-scen="msg" class="${m==='msg'?'on':''}"><b>2 · Message</b>only</button>
+    <button data-scen="none" class="${m==='none'?'on':''}"><b>3 · Does nothing</b>→ message only</button></div>`;
+  document.querySelectorAll('[data-scen]').forEach(x => x.onclick = () => { MODE = x.dataset.scen; jumpTo(7); });
+  document.getElementById('event').innerHTML = `<div class="event"><div class="k">${f.who === 'a' ? '👉 Alan’s phone' : '👉 Sebastian’s browser'}</div><div class="d">${f.msg}</div></div>`;
+  const on = (id, fn) => { const n = document.getElementById(id); if (n) n.onclick = fn; };
+  on('rail-intro', () => { S.a.draft = introText(); render(); });
+  on('rail-ans', () => { answerPage(); render(); });
+  on('rail-skipq', () => { fillQuestionnaire(); S.b.qi = Q_CONTACT; S.step = 4; render(); });
+  on('rail-timeout', roTimeout);
+  document.getElementById('steps').innerHTML = STEPS.map((s, i) => `<li data-i="${i}" class="${i<S.step?'done':''} ${i===S.step?'active':''}"><span class="n">${i<S.step?'✓':i+1}</span><span>${pick(s.title)}</span><span class="who-tag ${s.who==='Alan'?'al':''}">${s.who}</span></li>`).join('');
+  document.getElementById('note').innerHTML = `<span class="tag">Design note · Step ${S.step + 1}</span>${pick(STEPS[S.step].note)}`;
+  document.querySelectorAll('.steps li').forEach(li => li.onclick = () => jumpTo(+li.dataset.i));
+}
+
+/* ================== Jump to step ================== */
+function jumpTo(i) {
+  S.timers.forEach(clearTimeout); S.intervals.forEach(clearInterval); stopClaimTimer();
+  S = freshState(S.speed); S.step = i;
+  const fillAll = () => { fillQuestionnaire(); S.form = { ...S.form, address: ADDR, addrDraft: ADDR, email: DEMO.email, first: DEMO.first, last: DEMO.last, phone: DEMO.phone }; };
+  if (i === 0) S.b.screen = 'home';
+  else if (i === 1) S.b.screen = 'sell';
+  else if (i === 2) { S.b.screen = 'q'; S.b.qi = 0; }
+  else if (i === 3) { S.form.address = S.form.addrDraft = ADDR; S.b.screen = 'q'; S.b.qi = 1; }
+  else if (i === 4) { fillQuestionnaire(); S.form.address = S.form.addrDraft = ADDR; S.b.screen = 'q'; S.b.qi = Q_CONTACT; }
+  else if (i === 5) { fillAll(); S.b.screen = 'redirect'; render(); return later(enterZim, 1200); }
+  else if (i === 6) { fillAll(); render(); return enterZim(); }
+  else {
+    const mode = MODE;
+    fillAll(); S.b.screen = 'inbox'; S.b.conv = 'zc'; S.mode = mode;
+    S.zc = [{ t: 'date', text: 'Today' }, { t: 'sys', ck: true, text: 'You are now connected with your Zillow coordinator. Some conversations are supported by AI to help us respond faster.' },
+      { t: 'msg', who: 'zc', time: nowTime(), text: ZC_HELLO() }, { t: 'ro', where: 'zc' }];
+    if (mode === 'call') { S.call = { day: dateOpts()[2].key, time: '10:30 AM', booked: true }; S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: ZC_BOOKED() }); }
+    if (mode === 'msg') S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: ZC_MSGONLY() });
+    if (mode === 'none') S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: ZC_TIMEOUT() });
+    if (i === 7) { render(); sendConnection(); return; }
+    S.connSent = true;
+    if (i === 8) {
+      S.a.screen = 'claim'; render(); startClaimTimer(); return;
+    }
+    S.matched = true; S.introShown = true;
+    {
+      S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: `Good news, ${BETH.first}! We matched you with <b>${AGENT.name}</b> from ${AGENT.co}, a Zillow partner agent. ${AGENT.first} has sold ${AGENT.sold} homes near ${street()}. Tap below to go to your conversation with ${AGENT.first}.` }, { t: 'agent' });
+      S.agent = [{ t: 'date', time: nowTime() }, { t: 'conn' }, { t: 'sched' }, { t: 'msg', who: 'beth', req: true, time: nowTime(), text: REQ_MSG }];
+      S.a.screen = 'thread'; S.a.draft = mode === 'call' ? introText() : '';
+    }
+    if (i === 9) {
+      S.a.draft = '';
+      S.agent.push({ t: 'msg', who: 'agent', time: nowTime(), text: introText(), read: true }, { t: 'msg', who: 'beth', time: nowTime(), text: 'Thanks Alan! We redid the kitchen two years ago.' });
+      S.b.conv = 'agent'; S.unreadB = false;
+    }
+  }
+  render();
+}
+
+document.getElementById('restart').onclick = () => jumpTo(0);
+document.getElementById('back').onclick = () => jumpTo(Math.max(0, S.step - 1));
+document.getElementById('fwd').onclick = () => jumpTo(Math.min(STEPS.length - 1, S.step + 1));
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
+  S.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b));
+});
+const fit = () => {
+  const z = Math.min(1, (innerHeight - 70) / 844, (innerWidth - 360 - 70) / (1440 + 36 + 390));
+  document.querySelectorAll('.phone, .browser').forEach(p => p.style.zoom = z);
+};
+addEventListener('resize', fit); fit();
+render();
+</script>
+</body>
+</html>
