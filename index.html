@@ -157,6 +157,34 @@
   .wtoast { position: absolute; top: 92px; right: 22px; width: 360px; background: #fff; border-radius: 12px; box-shadow: 0 10px 36px rgba(0,0,0,.22); padding: 12px 14px; display: flex; gap: 10px; z-index: 30; cursor: pointer; animation: fade .35s; border-left: 4px solid #006aff; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
   .wtoast .tt { font-weight: 700; font-size: 14px; } .wtoast .bb { font-size: 13.5px; color: var(--ink-2); line-height: 1.35; margin-top: 2px; }
   .wsnack { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); background: #1f1f24; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; z-index: 50; animation: fade .3s; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
+  .op-page { position:absolute; inset:0; overflow:auto; background:#fff; font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif; color:#2a2a33; }
+  .op-hdr { height:56px; display:flex; align-items:center; gap:8px; padding:0 28px; border-bottom:1px solid #e5e5e8; font-size:20px; }
+  .op-hdr b { color:#006aff; letter-spacing:-.5px; } .op-hdr span { margin-left:18px; font-size:15px; color:#54545a; }
+  .op-hero { height:90px; background:linear-gradient(120deg,#dbe9ff,#f3f7ff 50%,#e7f0ff); }
+  .op-addr { text-align:center; font-weight:700; font-size:18px; margin:18px 0 10px; }
+  .op-div { width:80px; height:3px; background:#2a2a33; margin:0 auto; }
+  .op-h1 { text-align:center; font-family:Georgia,serif; font-weight:400; font-size:32px; margin:26px 0 6px; }
+  .op-sub { text-align:center; margin:0 0 20px; color:#54545a; }
+  .op-wrap { max-width:780px; margin:0 auto; position:relative; padding-bottom:10px; }
+  .op-cards { position:sticky; top:0; z-index:1; background:#fff; display:flex; border-bottom:1px solid #e5e5e8; }
+  .op-card { flex:1; padding:22px 26px; } .op-vdiv { width:1px; background:#e5e5e8; margin:20px 0; }
+  .op-k { display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:15px; }
+  .op-v { font-size:34px; font-weight:700; margin:10px 0 2px; letter-spacing:-.5px; } .op-s { color:#54545a; font-size:13px; }
+  .op-tag { display:inline-block; margin-top:12px; background:#f1f6ff; color:#0d4599; border-radius:999px; padding:4px 10px; font-size:13px; font-weight:600; }
+  .op-note { margin-top:10px; font-size:13px; color:#54545a; } .op-page a, .op-banner a { color:#006aff; font-weight:600; cursor:pointer; }
+  .od-logo { font-weight:800; color:#1c64f2; font-size:13px; letter-spacing:-.2px; } .ag-logo { display:inline-flex; align-items:center; gap:4px; font-weight:700; font-size:13px; color:#006aff; }
+  .op-banner { margin:16px 0; padding:14px 18px; background:#f7f7f9; border-radius:10px; font-size:14px; }
+  .op-sec { padding:14px 4px; border-bottom:1px solid #eee; } .op-sec h3 { font-family:Georgia,serif; font-weight:400; font-size:22px; margin:6px 0 10px; }
+  .op-cols { display:grid; grid-template-columns:1fr 1fr; gap:28px; font-size:14px; line-height:1.5; } .op-cols ol, .op-cols ul { margin:6px 0; padding-left:18px; }
+  .op-tbl { width:100%; border-collapse:collapse; font-size:14px; } .op-tbl td, .op-tbl th { padding:8px 6px; border-bottom:1px solid #f0f0f2; text-align:right; } .op-tbl td:first-child { text-align:left; color:#54545a; } .op-tbl .tot td { font-weight:700; color:#2a2a33; }
+  .op-sticky { position:sticky; bottom:0; z-index:1; background:#fff; box-shadow:0 -1px 4px rgba(0,0,0,.2); padding:12px; display:flex; justify-content:center; margin-top:14px; }
+  .op-sticky .btn { width:100%; }
+  .btn-ghost { background:#fff; color:#006aff; border:1.5px solid #d1d1d5; } .btn:disabled { opacity:.45; }
+  .op-modal { width:560px; } .op-modal h2 { margin-top:6px; padding-right:30px; }
+  .op-opt { display:flex; align-items:center; gap:14px; width:100%; text-align:left; border:1.5px solid #d1d1d5; background:#fff; border-radius:12px; padding:14px 16px; margin:0 0 10px; cursor:pointer; font:inherit; }
+  .op-opt.on { border-color:#006aff; background:#f5f9ff; } .op-opt > span:nth-child(2) { flex:1; display:flex; flex-direction:column; gap:3px; } .op-opt small { color:#54545a; font-size:13px; }
+  .op-cb { width:22px; height:22px; border-radius:5px; border:2px solid #a7a6ab; display:grid; place-items:center; color:#fff; font-size:13px; font-weight:800; flex:none; } .op-cb.on { background:#006aff; border-color:#006aff; }
+  .op-warn { margin:6px 0 10px; padding:10px 12px; background:#fff6e5; border:1px solid #f2c46b; border-radius:8px; font-size:13px; color:#5c4100; line-height:1.4; }
   .wmodal-bg { position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 20; display: grid; place-items: center; animation: fadebg .25s; font-family: -apple-system, BlinkMacSystemFont, Inter, sans-serif; }
   .wmodal { width: 500px; max-height: 640px; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: fade .3s; position: relative; }
   .wmodal .x { position: absolute; z-index: 2; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #f0f0f3; font-size: 15px; }
@@ -525,7 +553,8 @@ const STEPS = [
   { who: 'Sebastian', title: 'Questionnaire: address', note: 'The real MISO <b>address-verification</b> page (screenshot plus a live input). Production uses address autocomplete. The demo suggests a fictional address.' },
   { who: 'Sebastian', title: 'Seller questionnaire (12 pages)', note: 'Page order, questions, options and photos come straight from the production MISO schema (<code>miso-web-content/src/data/schema.json</code>): moving partners → timeline → home facts (prefilled from public records) → exterior → basement → 4 home-quality photo pages → countertops → HOA → feature flags. <b>Unchanged in the concept.</b> Use the rail button to answer a page for you.' },
   { who: 'Sebastian', title: 'Contact info: email → name → phone', note: 'Real MISO contact pages and copy. Phone uses the production copy: <i>“We’ll send you a text so you can get help when you’re ready. You don’t need to reply.”</i> Phone is required, and the agent receives it with the lead.' },
-  { who: 'Sebastian', title: 'Redirect → Zillow Inbox', note: 'In production, the phone page sends Sebastian through <b>Zillow sign-in (email one-time code)</b> and then to <code>/create-offer</code> and the selling-options results. <b>Concept change:</b> the redirect lands in the <b>Zillow Inbox</b> (ZIM on web) instead. Sign-in is <b>skipped in this prototype</b> to keep the demo moving.' },
+  { who: 'Sebastian', title: 'Selling options dashboard → connect with an agent', note: '<b>Unchanged from production.</b> After the phone page (and Zillow sign-in, skipped here), MISO generates offers and lands Sebastian on the <b>Your selling options</b> dashboard (<code>/sell/options/result</code>): an <b>Opendoor cash offer</b> and a <b>Local partner agent</b> estimate side by side. Sebastian clicks the sticky <b>Next</b> CTA and picks the options to learn more about (both are checked by default). <b>The directed seller lead is created only when Sebastian chooses the agent option here</b>, so the ZIM handoff starts from this click, not from the questionnaire. Copy is from <code>miso-web-content</code>; dollar values are illustrative. Opendoor-only means no agent lead and no ZIM redirect.' },
+  { who: 'Sebastian', title: 'Redirect → Zillow Inbox', note: 'In production, choosing the agent option shows the splash <i>“We’ve connected you with a partner agent! You’ll get a text with their name and they’ll give you a call soon.”</i> <b>Concept change:</b> that splash is replaced by a redirect into the <b>Zillow Inbox</b> (ZIM on web), where the coordinator and Call Scheduler RO pick up. The RO is <b>optional</b>: if Sebastian doesn’t act, the lead still goes to an agent as it does today, so connection volume isn’t gated on an extra step. If Sebastian also picked Opendoor, the Opendoor handoff still needs a home in this flow (open question).' },
   { who: 'Sebastian', title: 'Inbox: “How should your agent reach you?”', note: 'Sebastian lands in the Zillow coordinator thread, and the <b>Call Scheduler RO comes first</b>: <b>Schedule a call</b> or <b>Message only</b>. If Sebastian doesn’t choose, the RO <b>times out after 3 minutes</b> (<b>15 seconds in this demo</b>) and we connect them anyway. After the choice or timeout, the coordinator says <b>we’re matching them with an agent now</b> and how the agent will reach out (at the scheduled call time, or in their Zillow inbox), and the connection goes out. Once Alan claims, the coordinator confirms the agent in an <b>introduction RO</b>. The three outcomes are the three demo scenarios (buttons above). The ZIM web layout is recreated (the inbox needs sign-in to capture).' },
   { who: 'Alan', title: { call: 'FUB: Scheduled Call connection arrives', msg: 'FUB: Text-Only connection arrives', none: 'FUB: Text-Only connection (timed out)' }, note: {
       call: '<b>Scenario 1: Sebastian scheduled a call.</b> This is the shipped <b>Scheduled Call</b> variant of Connections in FUB. Alan gets a time-sensitive <b>“Zillow Connection”</b> push plus SMS (2 min to open). The claim screen shows <b>Contact method &amp; timing: 📞 Phone call · Requested for &lt;date/time&gt;</b>, a <b>5:00</b> claim timer, the seller deltas (<b>Seller connection</b>, <b>Seller Inquiry</b>, Off market, Zestimate, View seller form), and the ingress “You’ll be redirected to Zillow Messaging, and the appointment will be added to your FUB calendar.”',
@@ -546,7 +575,7 @@ const pick = v => (v && typeof v === 'object') ? v[curMode()] : v;
 function freshState(speed = 1) {
   return {
     step: 0, speed,
-    b: { screen: 'home', qi: 0, conv: 'zc', sheet: null, push: null, snack: null, draft: '', code: '' },
+    b: { screen: 'home', qi: 0, opt: null, optOD: true, optAG: true, conv: 'zc', sheet: null, push: null, snack: null, draft: '', code: '' },
     a: { screen: 'lock', push: null, claimLeft: 300, draft: '', snack: null, sheet: null, tab: 'info' },
     form: { address: '', addrDraft: '', email: '', first: '', last: '', phone: '' },
     q: {}, facts: { homeType: 'SINGLE_FAMILY', sqft: '1640', year: '1925', bedrooms: 3, bathroomsFull: 1, bathroomsThreeQuarters: 1, bathroomsHalf: 0, floors: 2, pool: '', garage: 1, carport: 0 },
@@ -619,6 +648,8 @@ function urlFor() {
   if (b.screen === 'sell') return '<b>zillow.com</b>/sell/';
   if (b.screen === 'q') { const p = QP[b.qi]; return `<b>zillow.com</b>/sell/options/${p.path || 'questionnaire?pageId=' + p.id}`; }
   if (b.screen === 'auth') return '🔒 <b>zillow.com</b>/user/login?entryPoint=miso';
+  if (b.screen === 'loading') return '<b>zillow.com</b>/sell/options/create-offer?zpid=…';
+  if (b.screen === 'options' || b.screen === 'odsplash') return `<b>zillow.com</b>/sell/options/result?accessToken=…${b.opt ? '&amp;showOptionSelectionModal=true' : ''}`;
   if (b.screen === 'redirect') return '<b>zillow.com</b>/inbox/';
   return `<b>zillow.com</b>/inbox/${b.conv === 'agent' ? 'conversation/alan-smith' : 'conversation/zillow-coordinator'}`;
 }
@@ -629,6 +660,9 @@ function renderSebastian() {
     case 'sell': h = sellPage(); break;
     case 'q': h = qPage(); break;
     case 'auth': h = authPage(); break;
+    case 'loading': h = `<div class="loader"><div><div class="spinner"></div>Generating your selling options…</div></div>`; break;
+    case 'options': h = optionsPage(); break;
+    case 'odsplash': h = optionsPage() + odSplash(); break;
     case 'redirect': h = `<div class="loader"><div><div class="spinner"></div>Taking you to your Zillow Inbox…</div></div>`; break;
     case 'inbox': h = inboxWeb(); break;
   }
@@ -824,12 +858,72 @@ function modalHTML() {
     <div class="ft"><span></span><button class="btn btn-primary pulse" id="sh-go">Go to messages</button></div></div></div>`;
 }
 
+/* ================== Selling options dashboard (MISO /result) ================== */
+const OD_OFFER = '$1,012,400', EST_VAL = '$1,085,000', EST_RANGE = '$1.07M – $1.10M';
+function optionsNext() {
+  const b = S.b; if (!b.optOD && !b.optAG) return;
+  if (b.optAG) { b.opt = null; b.screen = 'redirect'; S.step = 6; render(); later(enterZim, 1400); return; }
+  b.opt = null; b.screen = 'odsplash'; render();
+}
+function optionsPage() {
+  const b = S.b, addr = esc(S.form.address || ADDR);
+  const chk = on => `<span class="op-cb ${on?'on':''}">${on?'✓':''}</span>`;
+  const modal = b.opt === 'modal' ? `<div class="wmodal-bg"><div class="wmodal op-modal"><button class="x" id="op-x">✕</button><div class="bd">
+      <h2>Select the options you want to learn more about</h2>
+      <p class="lead">No need to decide now. You can explore both options commitment-free.</p>
+      <button class="op-opt ${b.optOD?'on':''}" id="op-od">${chk(b.optOD)}<span><b>Sell faster with a cash offer</b><small>Preliminary offer: ${OD_OFFER}</small></span><span class="od-logo">Opendoor</span></button>
+      <button class="op-opt ${b.optAG?'on':''} ${b.optAG?'':''}" id="op-ag">${chk(b.optAG)}<span><b>Sell for the price you want</b><small>Estimated market value: ${EST_VAL}</small></span><span class="ag-logo">${ZMARK('#006aff',18)} Partner agent</span></button>
+      ${!b.optAG && b.optOD ? `<div class="op-warn">Opendoor only: no partner agent lead is created, so Sebastian is <b>not</b> redirected to the Zillow Inbox.</div>` : ''}
+    </div><div class="ft"><button class="btn btn-ghost" id="op-back">Back</button><button class="btn btn-primary ${b.optOD||b.optAG?'pulse':''}" id="op-go" ${b.optOD||b.optAG?'':'disabled'}>Next</button></div></div></div>` : '';
+  return `<div class="op-page" data-scroll="op" data-top>
+    <div class="op-hdr">${ZMARK('#006aff',26)}<b>Zillow</b><span>Sell</span></div>
+    <div class="op-hero"></div>
+    <div class="op-addr">${addr}</div><div class="op-div"></div>
+    <h1 class="op-h1">Your selling options</h1>
+    <p class="op-sub">Here are your tailored selling options (based on the info you provided).</p>
+    <div class="op-wrap">
+      <div class="op-cards">
+        <div class="op-card"><div class="op-k">Cash offer <span class="od-logo" aria-label="Opendoor logo">Opendoor</span></div>
+          <div class="op-v">${OD_OFFER}</div><div class="op-s">Expires Jan 15, 2027</div>
+          <div class="op-tag">⚡ Sell on a faster timeline</div>
+          <div class="op-note">Market uncertainty is impacting your offer · <a>Learn more</a></div></div>
+        <div class="op-vdiv"></div>
+        <div class="op-card"><div class="op-k">Local partner agent <span class="ag-logo">${ZMARK('#006aff',16)}</span></div>
+          <div class="op-v">${EST_VAL}</div><div class="op-s">Estimated market value</div>
+          <div class="op-tag">📈 Maximize sales price</div>
+          <div class="op-note"><a>View your comps</a></div></div>
+      </div>
+      <div class="op-banner"><b>Have any questions?</b> <a>Speak to a Zillow specialist</a></div>
+      <div class="op-sec"><h3>How it works</h3><div class="op-cols">
+        <div><b>Cash offer</b><ol><li>Schedule a walkthrough with Opendoor</li><li>Get your final offer and get paid within days</li></ol></div>
+        <div><b>Partner agent</b><ol><li>Connect with a local Zillow partner agent</li><li>Get a Showcase listing at no additional cost</li><li>Sell when you’re ready</li></ol></div></div></div>
+      <div class="op-sec"><h3>Highlights</h3><div class="op-cols">
+        <div><ul><li>Get your home evaluated and receive a cash offer from Opendoor</li><li>Skip the showings and open houses</li><li>Choose the closing date and move when you’re ready</li></ul></div>
+        <div><ul><li>Get prime exposure on Zillow resulting in 75% more views</li><li>Get Showcase for free when you sell with a Zillow partner agent: higher search ranking, high resolution photos, interactive floor plan, AI-powered virtual tours</li></ul></div></div></div>
+      <div class="op-sec"><h3>Estimated costs and fees</h3><table class="op-tbl">
+        <tr><td></td><th>Cash offer</th><th>Partner agent</th></tr>
+        <tr><td>Preliminary offer / Est. market value</td><td>${OD_OFFER}</td><td>${EST_RANGE}</td></tr>
+        <tr><td>Service charge (5%) / Est. agent fees (3 – 6%)</td><td>-$50,620</td><td>-$33K – $65K</td></tr>
+        <tr><td>Closing costs (1%)</td><td>-$10,124</td><td>-$10,850</td></tr>
+        <tr><td>Repair costs</td><td>Pending walkthrough</td><td>Pending</td></tr>
+        <tr class="tot"><td>Est. cash proceeds</td><td>$951,656</td><td>$1.0M – $1.05M</td></tr></table></div>
+      <div class="op-sticky"><button class="btn btn-primary ${b.opt?'':'pulse'}" id="op-next">Next</button></div>
+    </div></div>${modal}`;
+}
+function odSplash() {
+  return `<div class="wmodal-bg"><div class="wmodal"><div class="bd" style="text-align:center;padding-top:34px">
+    <div style="font-size:40px">🚪</div><h2>We’re sending you to Opendoor.</h2>
+    <p class="lead">To view your offer, they’ll ask you to confirm email.</p>
+    <div class="op-warn" style="text-align:left">Prototype stops here. Opendoor-only creates <b>no partner agent lead</b>, so there is no Zillow Inbox redirect or FUB connection. Go back and include the agent option to continue the concept flow.</div></div>
+    <div class="ft"><button class="btn btn-ghost" id="od-back">Back to selling options</button><button class="btn btn-primary" disabled>Continue to Opendoor</button></div></div></div>`;
+}
+
 function onB(id, fn, ev = 'click') { const el = elB.querySelector('#' + id); if (el) el['on' + ev] = fn; }
 function setStepForQ() { const qi = S.b.qi; S.step = qi === 0 ? 2 : qi < Q_CONTACT ? 3 : 4; }
 function qNext() {
   if (!qOk(QP[S.b.qi])) return;
   if (S.b.qi < QP.length - 1) { S.b.qi++; setStepForQ(); render(); return; }
-  S.b.screen = 'redirect'; S.step = 5; render(); later(enterZim, 1400);
+  S.b.screen = 'loading'; S.step = 5; render(); later(() => { S.b.screen = 'options'; render(); }, 1600);
 }
 function answerPage() { // demo helper from the rail
   const p = QP[S.b.qi];
@@ -852,6 +946,13 @@ function wireSebastian() {
   onB('q-exit', () => { b.screen = 'sell'; S.step = 1; render(); });
   onB('q-back', () => { if (b.qi > 0) { b.qi--; setStepForQ(); render(); } });
   onB('q-next', qNext);
+  onB('op-next', () => { b.opt = 'modal'; b.optOD = true; b.optAG = true; render(); });
+  onB('op-x', () => { b.opt = null; render(); });
+  onB('op-back', () => { b.opt = null; render(); });
+  onB('op-od', () => { b.optOD = !b.optOD; render(); });
+  onB('op-ag', () => { b.optAG = !b.optAG; render(); });
+  onB('op-go', optionsNext);
+  onB('od-back', () => { b.screen = 'options'; b.opt = null; render(); });
   onB('q-addr', e => { S.form.addrDraft = e.target.value; S.form.address = ''; render(); }, 'input');
   onB('q-addr', e => { if (e.key === 'Enter') { if (!S.form.address && S.form.addrDraft.length >= 3) { S.form.address = ADDR; S.form.addrDraft = ADDR; render(); } else qNext(); } }, 'keydown');
   onB('q-sugg', () => { S.form.address = ADDR; S.form.addrDraft = ADDR; render(); });
@@ -1109,7 +1210,7 @@ const ZC_BOOKED = () => `You’re all set for ${callLabel()}. We’re matching y
 const ZC_MSGONLY = () => `Got it. We’re matching you with an agent now. They’ll reach out in your Zillow inbox.`;
 const ZC_TIMEOUT = () => `We didn’t hear from you, so we’ll have your agent message you in your Zillow inbox. We’re matching you with an agent now.`;
 function enterZim() {
-  S.b.screen = 'inbox'; S.b.conv = 'zc'; S.step = 6;
+  S.b.screen = 'inbox'; S.b.conv = 'zc'; S.step = 7;
   S.zc = [{ t: 'date', text: 'Today' }, { t: 'sys', ck: true, text: 'You are now connected with your Zillow coordinator. Some conversations are supported by AI to help us respond faster.' }];
   render();
   later(() => zcSay(ZC_HELLO(), 2000, () => {
@@ -1171,7 +1272,7 @@ function sebAnswer() {
   later(() => { if (S.pstn === 'sebHold') { S.pstn = 'alanRinging'; S.connSent = true; render(); } }, 1800);
 }
 function claimPstn() {
-  S.pstn = 'bridged'; S.matched = true; S.introShown = true; S.step = 8; S.a.push = null; S.a.screen = 'lock';
+  S.pstn = 'bridged'; S.matched = true; S.introShown = true; S.step = 9; S.a.push = null; S.a.screen = 'lock';
   S.agent = [{ t: 'date', time: nowTime() }, { t: 'conn' }, { t: 'msg', who: 'beth', req: true, time: nowTime(), text: REQ_MSG }];
   render();
   later(() => zcSay(`You’re connected with <b>${AGENT.name}</b> from ${AGENT.co}, a Zillow partner agent, on your phone now. Message ${AGENT.first} anytime after the call.`, 1500, () => later(() => { S.zc.push({ t: 'agent' }); render(); }, 500)), 800);
@@ -1189,7 +1290,7 @@ function endPstn() {
 }
 function claim() {
   stopClaimTimer();
-  S.matched = true; S.a.push = null; S.step = 8;
+  S.matched = true; S.a.push = null; S.step = 9;
   S.agent = [{ t: 'date', time: nowTime() }, { t: 'conn' }, { t: 'sched' }, { t: 'msg', who: 'beth', req: true, time: nowTime(), text: REQ_MSG }];
   S.a.screen = 'thread';
   S.a.draft = S.call.booked ? introText() : '';
@@ -1198,7 +1299,7 @@ function claim() {
 }
 function alanSend(text) {
   S.agent.push({ t: 'msg', who: 'agent', text, time: nowTime() });
-  if (S.step < 9) S.step = 9;
+  if (S.step < 10) S.step = 10;
   if (bethViewing('agent')) { later(() => { const m = S.agent[S.agent.length - 1]; m.read = true; render(); }, 1500); }
   else { S.unreadB = true; S.b.push = { title: AGENT.name, body: esc(text.slice(0, 90)) + (text.length > 90 ? '…' : ''), to: 'agent' }; }
   render();
@@ -1213,7 +1314,7 @@ function bethSend(text) {
 }
 function placeCall() {
   if (S.callState) return;
-  S.callState = 'dialing'; S.step = 10; render();
+  S.callState = 'dialing'; S.step = 11; render();
   later(() => { if (S.callState === 'dialing') { S.callState = 'ringing'; S.b.push = null; render(); } }, 1500);
 }
 function startCallTimer() {
@@ -1250,6 +1351,9 @@ function focusDevice() {
     return { who: 'b', msg: `${n}: <i>${p.id}</i>. ${ask}<button class="rbtn" id="rail-ans">Answer this page for me</button>${b.qi < Q_CONTACT ? `<button class="rbtn ghost" id="rail-skipq">Fill the questionnaire and jump to contact info</button>` : ''}` };
   }
   if (b.screen === 'auth') return { who: 'b', msg: `Enter any 6-digit code, then <b>Continue</b>.<button class="rbtn" id="rail-code">Enter code for me</button>` };
+  if (b.screen === 'loading') return { who: 'b', msg: 'MISO is generating Sebastian’s selling options…' };
+  if (b.screen === 'odsplash') return { who: 'b', msg: 'Opendoor only: no agent lead, so no ZIM handoff. Click <b>Back to selling options</b> and keep the partner agent option checked.' };
+  if (b.screen === 'options') return { who: 'b', msg: b.opt ? 'Both options are checked by default. Keep <b>Sell for the price you want</b> (partner agent) checked and click <b>Next</b>. That click creates the seller lead and redirects to the Zillow Inbox. (Uncheck it to see the Opendoor-only path.)' : 'Sebastian sees their <b>selling options</b>. Click the sticky <b>Next</b> CTA to choose which options to pursue.' };
   if (b.screen === 'redirect') return { who: 'b', msg: 'Redirecting Sebastian to their <b>Zillow Inbox</b>…' };
   if (!S.mode) {
     const ro = S.zc.some(m => m.t === 'ro');
@@ -1281,7 +1385,7 @@ function renderRail() {
     <button data-scen="call" class="${m==='call'?'on':''}"><b>1 · Schedules</b>a call</button>
     <button data-scen="msg" class="${m==='msg'?'on':''}"><b>2 · Message</b>only</button>
     <button data-scen="none" class="${m==='none'?'on':''}"><b>3 · Does nothing</b>→ message only</button></div>`;
-  document.querySelectorAll('[data-scen]').forEach(x => x.onclick = () => { MODE = x.dataset.scen; jumpTo(7); });
+  document.querySelectorAll('[data-scen]').forEach(x => x.onclick = () => { MODE = x.dataset.scen; jumpTo(8); });
   document.getElementById('event').innerHTML = `<div class="event"><div class="k">${f.who === 'a' ? '👉 Alan’s phone' : '👉 Sebastian’s browser'}</div><div class="d">${f.msg}</div></div>`;
   const on = (id, fn) => { const n = document.getElementById(id); if (n) n.onclick = fn; };
   on('rail-intro', () => { S.a.draft = introText(); render(); });
@@ -1303,8 +1407,9 @@ function jumpTo(i) {
   else if (i === 2) { S.b.screen = 'q'; S.b.qi = 0; }
   else if (i === 3) { S.form.address = S.form.addrDraft = ADDR; S.b.screen = 'q'; S.b.qi = 1; }
   else if (i === 4) { fillQuestionnaire(); S.form.address = S.form.addrDraft = ADDR; S.b.screen = 'q'; S.b.qi = Q_CONTACT; }
-  else if (i === 5) { fillAll(); S.b.screen = 'redirect'; render(); return later(enterZim, 1200); }
-  else if (i === 6) { fillAll(); render(); return enterZim(); }
+  else if (i === 5) { fillAll(); S.b.screen = 'options'; }
+  else if (i === 6) { fillAll(); S.b.screen = 'redirect'; render(); return later(enterZim, 1200); }
+  else if (i === 7) { fillAll(); render(); return enterZim(); }
   else {
     const mode = MODE;
     fillAll(); S.b.screen = 'inbox'; S.b.conv = 'zc'; S.mode = mode;
@@ -1313,9 +1418,9 @@ function jumpTo(i) {
     if (mode === 'call') { S.call = { day: dateOpts()[2].key, time: '10:30 AM', booked: true }; S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: ZC_BOOKED() }); }
     if (mode === 'msg') S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: ZC_MSGONLY() });
     if (mode === 'none') S.zc.push({ t: 'msg', who: 'zc', time: nowTime(), text: ZC_TIMEOUT() });
-    if (i === 7) { render(); sendConnection(); return; }
+    if (i === 8) { render(); sendConnection(); return; }
     S.connSent = true;
-    if (i === 8) {
+    if (i === 9) {
       S.a.screen = 'claim'; render(); startClaimTimer(); return;
     }
     S.matched = true; S.introShown = true;
@@ -1324,7 +1429,7 @@ function jumpTo(i) {
       S.agent = [{ t: 'date', time: nowTime() }, { t: 'conn' }, { t: 'sched' }, { t: 'msg', who: 'beth', req: true, time: nowTime(), text: REQ_MSG }];
       S.a.screen = 'thread'; S.a.draft = mode === 'call' ? introText() : '';
     }
-    if (i === 9) {
+    if (i === 10) {
       S.a.draft = '';
       S.agent.push({ t: 'msg', who: 'agent', time: nowTime(), text: introText(), read: true }, { t: 'msg', who: 'beth', time: nowTime(), text: 'Thanks Alan! We redid the kitchen two years ago.' });
       S.b.conv = 'agent'; S.unreadB = false;
