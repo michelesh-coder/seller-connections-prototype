@@ -503,6 +503,7 @@
     <div id="event"></div>
     <ol class="steps" id="steps"></ol>
     <div class="note" id="note"></div>
+    <div class="speed">Demo mode: <button id="auto-tog" title="Off: you click through every step. On: the demo advances between steps by itself.">Auto-advance: Off</button></div>
     <div class="speed">Message pacing:
       <button data-sp="1.6">Slow</button><button data-sp="1" class="on">Normal</button><button data-sp="0.4">Fast</button></div>
     <div class="rail-actions"><button id="restart">↺ Restart</button><button id="back">← Back</button><button id="fwd">Next →</button></div>
@@ -569,6 +570,7 @@ const STEPS = [
 
 /* ================== State ================== */
 let S;
+let AUTO = false;                 // off by default: the viewer drives every handoff
 let MODE = 'call';                 // scenario used by the step jumper
 const curMode = () => S.mode || MODE;
 const pick = v => (v && typeof v === 'object') ? v[curMode()] : v;
@@ -585,7 +587,7 @@ function freshState(speed = 1) {
     shareNum: false, phoneSaved: false,
     unreadB: false, unreadA: false,
     callState: null, callSecs: 0,
-    mode: null, roLeft: 15, roIv: null, pstn: null, pstnSecs: 0, pstnIv: null, alanSawDetails: false,
+    mode: null, pending: null, roLeft: 15, roIv: null, pstn: null, pstnSecs: 0, pstnIv: null, alanSawDetails: false,
     timers: [], intervals: []
   };
 }
@@ -1218,9 +1220,13 @@ function enterZim() {
   }), 700);
 }
 // After Sebastian's choice (or the RO timing out): show matching, then deliver to the agent
-function startMatching(then) {
-  later(then, 1800);
+function startMatching(then) { gate('Send the connection to Alan', then, 1800); }
+// Manual by default: park the next handoff behind a button instead of auto-running it
+function gate(label, fn, ms) {
+  if (AUTO) return later(fn, ms);
+  S.pending = { label, fn }; render();
 }
+function runPending() { const p = S.pending; if (!p) return false; S.pending = null; p.fn(); render(); return true; }
 function introText() {
   return S.call.booked
     ? `Hi ${BETH.first}, this is Alan with Star Properties. Thanks for reaching out about selling ${street()}! Looking forward to our call ${callLabel()}. Let me know if you have any questions beforehand!`
@@ -1228,12 +1234,13 @@ function introText() {
 }
 function sendConnection() {
   if (S.connSent) return;
-  S.connSent = true; S.step = Math.max(S.step, 7);
+  S.connSent = true; S.step = Math.max(S.step, 8);
   S.a.push = { lock: true };
   render();
 }
 function startRoTimer() {
   stopRoTimer(); S.roLeft = 15;
+  if (!AUTO) return;
   S.roIv = setInterval(() => {
     if (S.mode) return stopRoTimer();
     S.roLeft = Math.max(0, S.roLeft - 1);
@@ -1358,7 +1365,7 @@ function focusDevice() {
   if (!S.mode) {
     const ro = S.zc.some(m => m.t === 'ro');
     if (!ro) return { who: 'b', msg: 'The Zillow coordinator is greeting Sebastian…' };
-    return { who: 'b', msg: `Sebastian picks how the agent reaches them in the <b>Call Scheduler RO</b>:<br>1. <b>Schedule a call</b> (pick a date, a time, then Schedule)<br>2. <b>Message only</b><br>3. Do nothing. The RO times out in <b id="ro-left">${fmtT(S.roLeft)}</b> (3:00 in production) and defaults to <b>message only</b>.<button class="rbtn ghost" id="rail-timeout">Simulate: Sebastian does nothing (time out now)</button>` };
+    return { who: 'b', msg: `Sebastian picks how the agent reaches them in the <b>Call Scheduler RO</b>:<br>1. <b>Schedule a call</b> (pick a date, a time, then Schedule)<br>2. <b>Message only</b><br>3. Do nothing. ${AUTO ? `The RO times out in <b id="ro-left">${fmtT(S.roLeft)}</b>` : 'In production the RO times out after <b>3:00</b>'} and defaults to <b>message only</b>.<button class="rbtn ghost" id="rail-timeout">Simulate: Sebastian does nothing (time out now)</button>` };
   }
   if (!S.connSent) return { who: 'b', msg: S.mode === 'none' ? 'The RO timed out. The coordinator tells Sebastian their agent will message them in their inbox (defaults to message only)…' : 'The coordinator confirms Sebastian’s choice. The connection goes to an agent next…' };
   const tip = '';
@@ -1386,12 +1393,17 @@ function renderRail() {
     <button data-scen="msg" class="${m==='msg'?'on':''}"><b>2 · Message</b>only</button>
     <button data-scen="none" class="${m==='none'?'on':''}"><b>3 · Does nothing</b>→ message only</button></div>`;
   document.querySelectorAll('[data-scen]').forEach(x => x.onclick = () => { MODE = x.dataset.scen; jumpTo(8); });
-  document.getElementById('event').innerHTML = `<div class="event"><div class="k">${f.who === 'a' ? '👉 Alan’s phone' : '👉 Sebastian’s browser'}</div><div class="d">${f.msg}</div></div>`;
+  const pend = S.pending ? `<button class="rbtn pulse" id="rail-cont">▶ ${S.pending.label}</button>` : '';
+  document.getElementById('event').innerHTML = S.pending
+    ? `<div class="event"><div class="k">👉 Your move</div><div class="d">${pick({call:'Sebastian booked a call.',msg:'Sebastian chose message only.',none:'The RO timed out (defaults to message only).'})} The coordinator says we’re matching them now. Continue when you’re ready to route the lead to Alan.${pend}</div></div>`
+    : `<div class="event"><div class="k">${f.who === 'a' ? '👉 Alan’s phone' : '👉 Sebastian’s browser'}</div><div class="d">${f.msg}</div></div>`;
   const on = (id, fn) => { const n = document.getElementById(id); if (n) n.onclick = fn; };
   on('rail-intro', () => { S.a.draft = introText(); render(); });
   on('rail-ans', () => { answerPage(); render(); });
   on('rail-skipq', () => { fillQuestionnaire(); S.b.qi = Q_CONTACT; S.step = 4; render(); });
   on('rail-timeout', roTimeout);
+  on('rail-cont', runPending);
+  const at = document.getElementById('auto-tog'); if (at) { at.textContent = `Auto-advance: ${AUTO ? 'On' : 'Off'}`; at.classList.toggle('on', AUTO); at.onclick = () => { AUTO = !AUTO; if (AUTO) { if (!runPending() && S.zc.some(m => m.t === 'ro') && !S.mode) startRoTimer(); } else stopRoTimer(); render(); }; }
   document.getElementById('steps').innerHTML = STEPS.map((s, i) => `<li data-i="${i}" class="${i<S.step?'done':''} ${i===S.step?'active':''}"><span class="n">${i<S.step?'✓':i+1}</span><span>${pick(s.title)}</span><span class="who-tag ${s.who==='Alan'?'al':''}">${s.who}</span></li>`).join('');
   document.getElementById('note').innerHTML = `<span class="tag">Design note · Step ${S.step + 1}</span>${pick(STEPS[S.step].note)}`;
   document.querySelectorAll('.steps li').forEach(li => li.onclick = () => jumpTo(+li.dataset.i));
@@ -1440,7 +1452,7 @@ function jumpTo(i) {
 
 document.getElementById('restart').onclick = () => jumpTo(0);
 document.getElementById('back').onclick = () => jumpTo(Math.max(0, S.step - 1));
-document.getElementById('fwd').onclick = () => jumpTo(Math.min(STEPS.length - 1, S.step + 1));
+document.getElementById('fwd').onclick = () => { if (runPending()) return; jumpTo(Math.min(STEPS.length - 1, S.step + 1)); };
 document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
   S.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b));
 });
